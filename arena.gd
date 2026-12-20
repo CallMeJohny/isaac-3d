@@ -1,4 +1,4 @@
-﻿extends Node3D
+extends Node3D
 
 # Batch the static scenery into one mesh per material.
 var stone := SurfaceTool.new()
@@ -147,7 +147,7 @@ func _pool(p: Vector3, size: float):
 		var v: Vector3 = p+a*size*rng.randf_range(.01,.48 if i<9 else 1.31)
 		_block(v+Vector3.UP*(.002+i*.00042),r*size,.005,r*size*.77,c.darkened(rng.randf()*.26),r*.33,rng.randf()*PI)
 
-func setup(index: int, obstacles: Array):
+func setup(index: int, obstacles: Array, ritual := true):
 	rng.seed = 7919*(index+1)
 	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -163,15 +163,16 @@ func setup(index: int, obstacles: Array):
 				for j in 3:
 					var v: Vector3 = p+Vector3(rng.randf_range(-.4,.4),.212,rng.randf_range(-.4,.4))
 					_block(v,.052,.009,.12,c.darkened(.36),.018,rng.randf()*TAU)
-	var center := Vector3.UP*.006
-	_ring(center,3.04,.05,Color("67212a"))
-	_ring(center,2.92,.1,Color("7c1c24"),true)
-	_ring(center,1.03,.04,Color("962e2b"))
-	for i in 5:
-		var a := i*TAU/5-PI*.5
-		var v: Vector3 = _rad(a)*2.78
-		var w := _rad(a+TAU*.4)*2.78
-		_block((v+w)*.5+Vector3.UP*(.006+i*.0004),v.distance_to(w),.003,.097,Color("791622"),.014,atan2(v.z-w.z,w.x-v.x))
+	if ritual:
+		var center := Vector3.UP*.006
+		_ring(center,3.04,.05,Color("67212a"))
+		_ring(center,2.92,.1,Color("7c1c24"),true)
+		_ring(center,1.03,.04,Color("962e2b"))
+		for i in 5:
+			var a := i*TAU/5-PI*.5
+			var v: Vector3 = _rad(a)*2.78
+			var w := _rad(a+TAU*.4)*2.78
+			_block((v+w)*.5+Vector3.UP*(.006+i*.0004),v.distance_to(w),.003,.097,Color("791622"),.014,atan2(v.z-w.z,w.x-v.x))
 	for i in 13:
 		var p := Vector3(rng.randf_range(-8.9,8.9),0,rng.randf_range(-5,5))
 		_pool(p,rng.randf_range(.5,1.61))
@@ -297,7 +298,3 @@ func _process(delta: float):
 		var t := phase*.78+i*17
 		var pos := Vector3(sin(i*7.8)*10+cos(t),1.6+sin(t),6*cos(i*27.3)+sin(t*.72))
 		motes.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*(.65+.54*sin(t*2.3))),pos))
-
-
-
-
