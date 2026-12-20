@@ -1,16 +1,19 @@
 extends CanvasLayer
 
-const INK := Color("081529ed")
-const GOLD := Color("ffd686")
-const MINT := Color("7ffff0")
+const INK := Color("100b10ef")
+const GOLD := Color("edc88c")
+const BRASS := Color("9a7049")
 const IVORY := Color("fff7de")
-const MUTED := Color("a3c6d4")
-const PINK := Color("ff8188")
+const MUTED := Color("c0aba0")
+const BLOOD := Color("d7283f")
 
 var canvas := Control.new()
 var font := ThemeDB.fallback_font
 var stats := []
-var cards := []
+var atlas := {}
+var here := Vector2i.ZERO
+var armament := ""
+var message := ""
 var heading := ""
 var detail := ""
 
@@ -28,31 +31,35 @@ func update_stats(hp:int, max_hp:int, room:int, total:int, dash_fraction:float, 
 		stats = fresh
 		canvas.queue_redraw()
 
-func choices(names:Array, descriptions:Array) -> void:
-	cards = [names, descriptions]
-	heading = ""
+func map_info(rooms:Dictionary, current:Vector2i, weapon:String, hint:String) -> void:
+	if atlas == rooms and here == current and armament == weapon and message == hint:
+		return
+	atlas = rooms.duplicate()
+	here = current
+	armament = weapon
+	message = hint
 	canvas.queue_redraw()
 
 func banner(title:String, subtitle:String) -> void:
-	cards.clear()
 	heading = title
 	detail = subtitle
 	canvas.queue_redraw()
 
 func clear_overlay() -> void:
-	cards.clear()
 	heading = ""
 	canvas.queue_redraw()
 
-func _plate(r:Rect2, edge:Color, fill:Color = INK, radius:int = 12) -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.set_corner_radius_all(radius)
-	box.set_border_width_all(1)
-	box.border_color = edge
-	box.shadow_color = Color("03091655")
-	box.shadow_size = 5
-	canvas.draw_style_box(box, r)
+func _diamond(p:Vector2, r:float, color:Color) -> void:
+	canvas.draw_colored_polygon(PackedVector2Array([p+Vector2.UP*r, p+Vector2.RIGHT*r, p+Vector2.DOWN*r, p+Vector2.LEFT*r]),color)
+
+func _plate(r:Rect2) -> void:
+	canvas.draw_rect(r.grow(2),Color("0a0509bb"))
+	canvas.draw_rect(r,INK)
+	canvas.draw_rect(r,BRASS,false,1)
+	canvas.draw_rect(r.grow(-4),Color("563132"),false,1)
+	for p in [r.position, r.end, Vector2(r.position.x,r.end.y), Vector2(r.end.x,r.position.y)]:
+		_diamond(p,5,BRASS)
+		_diamond(p,3,GOLD)
 
 func _label(words:String, center:Vector2, width:float, size:int, color:Color) -> void:
 	while size > 12 and font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x > width:
@@ -60,81 +67,102 @@ func _label(words:String, center:Vector2, width:float, size:int, color:Color) ->
 	var pos := center + Vector2(-width/2, (font.get_ascent(size)-font.get_descent(size))/2)
 	canvas.draw_string(font,pos.round(),words,HORIZONTAL_ALIGNMENT_CENTER,width,size,color)
 
-func _gem(p:Vector2, radius:float, color:Color) -> void:
-	var a := Vector2(radius*0.72,0)
-	var b := Vector2(0,radius)
-	canvas.draw_colored_polygon(PackedVector2Array([p-b,p+a,p+b,p-a]),color)
-	canvas.draw_colored_polygon(PackedVector2Array([p-b,p,p-a]),Color.WHITE*Color(1,1,1,0.38))
-	canvas.draw_colored_polygon(PackedVector2Array([p+a,p+b,p-a]),Color("07122340"))
+func _heart(p:Vector2, radius:float, alive:bool) -> void:
+	var color := BLOOD if alive else Color("503a40")
+	var x := Vector2.RIGHT * radius
+	var y := Vector2.DOWN * radius
+	for side in [-1,1]:
+		canvas.draw_circle(p + x * side * 0.46 - y * 0.30, radius * 0.54, color, true, -1, true)
+	canvas.draw_colored_polygon(PackedVector2Array([p-x*0.99-y*0.22,p+x*0.99-y*0.22,p+y]),color)
+	if alive:
+		canvas.draw_colored_polygon(PackedVector2Array([p,p+x*0.97-y*0.18,p+y]),Color("970d29"))
+		canvas.draw_circle(p-x*0.55-y*0.48,radius*0.18,Color("ffb29f"))
 
 func _bar(r:Rect2, amount:float, color:Color) -> void:
-	canvas.draw_rect(r, Color("2a4257"))
+	canvas.draw_rect(r,Color("3c2829"))
 	r.size.x *= amount
 	canvas.draw_rect(r,color)
+	r.size.y = 1
+	canvas.draw_rect(r,Color("fff0cb77"))
+
+func _minimap(p:Vector2) -> void:
+	if atlas.is_empty():
+		return
+	var low := here
+	var high := here
+	for pos:Vector2i in atlas:
+		low = low.min(pos)
+		high = high.max(pos)
+	var span := Vector2(high - low)
+	var unit := minf(26,minf(175/(span.x+1),113/(span.y+1)))
+	var origin := p - (Vector2(low) + span/2)*unit
+	_plate(Rect2(p-Vector2(98,66),Vector2(196,132)))
+	for pos:Vector2i in atlas:
+		var tile := origin+Vector2(pos)*unit
+		for dir:Vector2i in [Vector2i.RIGHT,Vector2i.DOWN]:
+			if atlas.has(pos+dir):
+				canvas.draw_line(tile,tile+Vector2(dir)*unit,BRASS,3)
+	for pos:Vector2i in atlas:
+		var tile := origin+Vector2(pos)*unit
+		var cell := Rect2(tile-Vector2(0.39,0.31)*unit,Vector2(0.78,0.62)*unit)
+		var kind:String = atlas[pos]
+		var color:Color = {"clear":MUTED,"unknown":Color("362d32"),"boss":BLOOD,"loot":GOLD,"fight":Color("98414a")}.get(kind,MUTED)
+		canvas.draw_rect(cell,color)
+		canvas.draw_rect(cell,BRASS,false,1)
+		if kind == "boss":
+			for sign_x in [-1,1]:
+				canvas.draw_line(tile+Vector2(-sign_x,-1)*unit*0.18,tile+Vector2(sign_x,1)*unit*0.18,IVORY,2)
+		elif kind == "loot":
+			_diamond(tile,unit*0.21,INK)
+		if pos == here:
+			canvas.draw_rect(cell.grow(1),IVORY,false,2)
+			canvas.draw_circle(tile,unit*0.18,INK)
+			canvas.draw_circle(tile,unit*0.12,IVORY)
 
 func _paint() -> void:
 	var w := canvas.size.x
 	var h := canvas.size.y
 	var mid := w/2
 	if not stats.is_empty():
-		_plate(Rect2(22,18,252,76),Color("518689"))
+		_plate(Rect2(22,18,252,76))
 		var count:int = maxi(1,stats[1])
-		var step := minf(26,214.0/count)
+		var step := minf(27,218.0/count)
 		for i in count:
-			_gem(Vector2(41+(i+0.5)*step,43),minf(14,step*0.58),PINK if i<stats[0] else Color("37455c"))
-		_label("ÚSKOK",Vector2(66,72),56,12,MINT)
-		_bar(Rect2(100,69,154,6),stats[4],MINT)
-		_plate(Rect2(w-222,18,200,76),Color("9e8057"))
-		_label("S V Ě T É L K O",Vector2(w-122,40),174,14,GOLD)
-		_label("Síň %02d / %02d" % [stats[2],stats[3]],Vector2(w-122,68),174,21,IVORY)
+			_heart(Vector2(148+(i-(count-1)*0.5)*step,43),step*0.435,i<stats[0])
+		_label("ÚSKOK",Vector2(66,72),56,12,GOLD)
+		_bar(Rect2(100,69,154,6),stats[4],GOLD)
 		if stats[5] != "":
-			_plate(Rect2(mid-216,18,432,60),Color("975765"))
+			_plate(Rect2(mid-216,18,432,60))
 			_label(stats[5],Vector2(mid,40),390,18,IVORY)
-			_bar(Rect2(mid-194,58,388,6),stats[6],PINK)
+			_bar(Rect2(mid-194,58,388,7),stats[6],BLOOD)
 		if not stats[7].is_empty():
-			var line := "   •   ".join(stats[7])
-			var length := minf(w-44,font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+64)
-			_plate(Rect2(mid-length/2,h-54,length,36),Color("518689"))
-			_label(line, Vector2(mid,h-36),length-24,16,MINT)
-	if heading.is_empty() and cards.is_empty():
+			var line := " • ".join(stats[7])
+			var length := minf(w-312,font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+44)
+			_plate(Rect2(w-length-22,h-62,length,44))
+			_label(line, Vector2(w-length/2-22,h-40),length-24,16,MUTED)
+	_minimap(Vector2(w-120,84))
+	if armament != "":
+		_plate(Rect2(22,h-62,244,44))
+		_diamond(Vector2(44,h-40),8,BLOOD)
+		_label(armament,Vector2(152,h-40),190,18,GOLD)
+	if message != "":
+		var lines := message.split("\n")
+		var width := 0.0
+		for line in lines:
+			width = maxf(width,font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)
+		width = minf(width+54,w-72)
+		var top:float = 18.0 if not stats.is_empty() and stats[5]=="" and width<700 else h-92-lines.size()*24
+		_plate(Rect2(mid-width/2,top,width,lines.size()*24+20))
+		for i in lines.size():
+			_label(lines[i],Vector2(mid,top+22+24*i),width-28,18,IVORY)
+	if heading.is_empty():
 		return
-	canvas.draw_rect(Rect2(Vector2.ZERO,canvas.size),Color("030918ac"))
-	if not cards.is_empty():
-		_label("D A R   H V O Z D U",Vector2(mid,h/2-235),620,16,GOLD)
-		_label("Vyber si vylepšení",Vector2(mid,h/2-190),640,38,IVORY)
-		for i in 3:
-			var p := Vector2(mid+338*(i-1),h/2+32)
-			var hue:Color = [MINT,GOLD,PINK][i]
-			_plate(Rect2(p-Vector2(155,164),Vector2(310,328)),hue)
-			_sigil(p-Vector2(0,89),i,hue)
-			_label(cards[0][i],p-Vector2(0,12),276,24,hue)
-			canvas.draw_multiline_string(font,p+Vector2(-129,31),cards[1][i],HORIZONTAL_ALIGNMENT_CENTER,258,17,4,IVORY)
-			_plate(Rect2(p+Vector2(-21,106),Vector2(42,38)),hue,hue,8)
-			_label(str(i+1),p+Vector2(0,125),36,23,INK)
-		_label("Stiskni 1, 2 nebo 3",Vector2(mid,h/2+236),440,18,MUTED)
-	else:
-		var center := canvas.size/2
-		_plate(Rect2(center-Vector2(360,120),Vector2(720,240)),GOLD)
-		_label("S V Ě T É L K O",center-Vector2(0,74),500,15,GOLD)
-		_label(heading,center-Vector2(0,15),660,45,IVORY)
-		for i in detail.split("\n").size():
-			_label(detail.split("\n")[i],center+Vector2(0,49+i*26),670,19,MINT)
-
-func _sigil(p:Vector2, index:int, color:Color) -> void:
-	canvas.draw_circle(p,50,Color(color,0.09))
-	canvas.draw_arc(p,44,0,TAU,64,color,1.4,true)
-	for i in 8:
-		var ray := Vector2.UP.rotated(i*TAU/8)
-		canvas.draw_line(p+ray*32,p+ray*39,color,2,true)
-	match index:
-		0:
-			_gem(p,26,color)
-			_gem(p,12,INK)
-		1:
-			canvas.draw_circle(p,23,color)
-			canvas.draw_circle(p+Vector2(9,-7),19,Color("202735"))
-			_gem(p+Vector2(11,-9),10,color)
-		2:
-			for i in 6:
-				canvas.draw_circle(p+Vector2.UP.rotated(i*TAU/6)*16,9,color)
-			_gem(p,8,GOLD)
+	canvas.draw_rect(Rect2(Vector2.ZERO,canvas.size),Color("090208b8"))
+	var center := canvas.size/2
+	_plate(Rect2(center-Vector2(360,120),Vector2(720,240)))
+	_diamond(center-Vector2(0,120),17,BRASS)
+	_diamond(center-Vector2(0,120),12,BLOOD)
+	_label("K R V A V Á   K R Y P T A",center-Vector2(0,74),500,15,GOLD)
+	_label(heading,center-Vector2(0,15),660,45,IVORY)
+	for i in detail.split("\n").size():
+		_label(detail.split("\n")[i],center+Vector2(0,49+i*26),670,19,GOLD)

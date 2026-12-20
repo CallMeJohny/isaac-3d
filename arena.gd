@@ -4,9 +4,9 @@
 var stone := SurfaceTool.new()
 var glow := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
-var foliage := ["12555a", "16786b", "249174", "4cb978", "91c969"]
-var blossom := Color("ff9ad8")
-var rune := Color("76e6f4")
+var gate_group: Node3D
+var lamps := []
+const BONE := Color("ceb999")
 var motes := MultiMesh.new()
 var phase := 0.0
 
@@ -62,110 +62,186 @@ func _ring(p: Vector3, r: float, width: float, color: Color, gaps := false):
 		_tri(stone,p+a*r,p+b*r,p+b*(r-width),color)
 		_tri(stone,p+a*r,p+b*(r-width),p+a*(r-width),color)
 
-func _plant(p: Vector3, size: float, flower := false):
-	for i in 8:
-		var dir := _rad(i*2.4+rng.randf()*.5)
-		var side := dir.cross(Vector3.UP)*size*rng.randf_range(.07,.16)
-		var tip := p+(dir*rng.randf_range(.28,.78)+Vector3.UP*rng.randf_range(.35,1))*size
-		var mid := (p+tip)*.5+Vector3.UP*size*.14
-		var ridge := mid+Vector3.UP*.065*size
-		var c := Color(foliage[rng.randi_range(0,4)])
-		_tri(stone,p,mid-side,ridge,c.darkened(.26))
-		_tri(stone,p,ridge,mid+side,c.darkened(.45))
-		_tri(stone,ridge,mid-side,tip,c)
-		_tri(stone,ridge,tip,mid+side,c.darkened(.15))
-	if flower:
-		var center := p+Vector3.UP*.81*size
-		for i in 5:
-			_gem(center+_rad(i*TAU/5)*.117*size,.099*size,.12*size,blossom)
-		_gem(center+Vector3.UP*.06*size,.09*size,.145*size,Color("ffe391"))
+func _skull(p: Vector3, k: float):
+	_block(p,.61*k,.41*k,.53*k,BONE,.17*k)
+	_block(p+Vector3(0,.01,.26)*k,.39*k,.23*k,.23*k,BONE.darkened(.1),.065*k)
+	for side in [-1,1]:
+		_block(p+Vector3(side*.139,.201,.208)*k,.167*k,.217*k,.126*k,Color("22161b"),.04*k)
+	_block(p+Vector3(0,.17,.35)*k,.074*k,.08*k,.07*k,Color("342125"))
+	for i in range(-2,3):
+		_block(p+Vector3(.069*i,.012,.39)*k,.06*k,.11*k,.08*k,BONE,.012*k)
 
-func _lamp(p: Vector3, c: Color):
+func _bone(p: Vector3, angle: float):
+	_block(p,.54,.072,.077,BONE,.03,angle)
+	for side in [-1,1]:
+		for offset in [-.04,.04]:
+			_block(p+Vector3(.27*side,0,offset).rotated(Vector3.UP,angle),.105,.1,.086,BONE,.035,angle)
+
+func _chain(p: Vector3, dir: Vector3, count: int):
+	for i in count:
+		var t := float(i)/(count-1)
+		var center := p+dir*t+Vector3.DOWN*sin(PI*t)*.72
+		var b := dir.normalized()
+		var v: Vector3 = Vector3.UP if i%2==0 else Vector3.BACK
+		var c := Color("957e6c") if i%2==0 else Color("534b48")
+		var points := []
+		for j in 8:
+			var a := j*TAU/8
+			points.append(b*cos(a)*.147+v*sin(a)*.096)
+		for j in 8:
+			var a: Vector3 = points[j-1]
+			var d: Vector3 = points[j]
+			_tri(stone,center+a,center+d,center+d*.52,c)
+			_tri(stone,center+a,center+d*.52,center+a*.52,c)
+
+func _lamp(p: Vector3):
 	var light := OmniLight3D.new()
 	light.position = p
-	light.light_color = c
-	light.omni_range = 4.7
-	light.light_energy = 2.7
+	light.light_color = Color("ff7b32")
+	light.omni_range = 5.85
+	light.light_energy = 4.7
 	add_child(light)
-	_gem(p,.245,.59,c)
-	_gem(p+Vector3(.21,-.06,.08),.105,.34,Color("ffce76"))
-	_gem(p+Vector3(-.2,-.08,.08),.105,.26,Color("fff1a4"))
-	_gem(p+Vector3(.07,.72,0),.055,.097,c)
+	lamps.append(light)
+	_gem(p,.276,.68,Color("ff5014"))
+	_gem(p+Vector3(.17,-.05,.14),.146,.45,Color("ffb329"))
+	_gem(p+Vector3(-.14,-.07,.15),.14,.32,Color("fff1a4"))
+	_gem(p+Vector3(.07,.77,0),.055,.097,Color("ffaa33"))
 
 func _pillar(p: Vector3, h: float, lamp: bool):
-	var c := Color("446077")
+	var c := Color("514957")
 	_block(p,1.34,.27,1.34,c,.22)
-	_block(p+Vector3.UP*.26,1.12,.15,1.12,Color("b18757"),.14)
+	_block(p+Vector3.UP*.26,1.12,.15,1.12,Color("815039"),.14)
 	_block(p+Vector3.UP*.4,.99,h,.99,c.darkened(.2),.2)
 	var cap := p+Vector3.UP*(.4+h)
-	_block(cap,1.1,.09,1.1,Color("dbaf62"),.17)
+	_block(cap,1.1,.09,1.1,Color("ad744a"),.17)
 	_block(cap+Vector3.UP*.09,1.31,.24,1.31,c,.21)
+	for i in 4:
+		_gem(cap+Vector3.UP*.38+_rad(i*PI*.5+PI*.25)*.66,.117,.42,Color("b1a3a2"),false)
 	if lamp:
-		_block(cap+Vector3.UP*.33,.78,.14,.78,Color("b9884c"),.21)
-		_lamp(cap+Vector3.UP*.7,Color("ff8835"))
+		_block(cap+Vector3.UP*.33,.78,.14,.78,Color("69351e"),.21)
+		_lamp(cap+Vector3.UP*.7)
 	else:
-		_plant(cap+Vector3.UP*.31,.72,true)
-	for i in 5:
-		_plant(p+_rad(i*TAU/5)*.71,rng.randf_range(.35,.76),i==1)
+		_skull(cap+Vector3.UP*.33,1.15)
+		_bone(p+Vector3(.28,0,.81),.41)
 
-func _edge(p: Vector3, along_x: bool, height: float):
-	var w := 1.94 if along_x else 1.1
-	var d := 1.1 if along_x else 1.94
-	_block(p+Vector3.DOWN*.4,w,height+.4,d,Color("293952"))
-	_block(p+Vector3.UP*height,w+.04,.2,d+.04,Color("51627b"))
-	for i in 5:
-		var off := rng.randf_range(-.9,.9)
-		var v := Vector3(off,0,0) if along_x else Vector3(0,0,off)
-		_plant(p+v+Vector3.UP*(height+.17),rng.randf_range(.25,.68),i==2)
-		_plant(p*1.17+v+Vector3.DOWN*.42,rng.randf_range(1.0,2.1),i==0)
+func _wall(d: Vector3, offset: float, width: float):
+	var tangent := d.cross(Vector3.UP)
+	var p := d*(6.55 if d.z else 10.55)+tangent*offset
+	var h := .29 if d.z>0 else 1.35
+	var w := width if d.z else 1.06
+	var depth := width if d.x else 1.06
+	var c := Color("454150").darkened(rng.randf()*.23)
+	_block(p+Vector3.DOWN*.41,w,h*.5+.4,depth,c)
+	_block(p+Vector3.UP*h*.5,w,h*.5,depth,c.lightened(.025))
+	_block(p+Vector3.UP*h,w+.031,.17,depth+.031,Color("594e55"))
+	for i in [-1,0,1]:
+		var crown: Vector3 = p+Vector3.UP*(h+.2)+tangent*width*.29*i
+		_block(crown,.23,.09,.23,Color("2a1d1b"))
+		_gem(crown+Vector3.UP*.09,.109,.42 if d.z<=0 else .19,Color("988c84"),false)
+
+func _pool(p: Vector3, size: float):
+	var c := Color("710e19")
+	for i in 25:
+		var a := _rad(rng.randf()*TAU)
+		var r := rng.randf_range(.04,.77) if i<9 else rng.randf_range(.03,.13)
+		var v: Vector3 = p+a*size*rng.randf_range(.01,.48 if i<9 else 1.31)
+		_block(v+Vector3.UP*(.002+i*.00042),r*size,.005,r*size*.77,c.darkened(rng.randf()*.26),r*.33,rng.randf()*PI)
 
 func setup(index: int, obstacles: Array):
 	rng.seed = 7919*(index+1)
-	if index%3 == 1:
-		foliage = ["244962","266989","36a8a4","3d9b8e","84e8ce"]
-		blossom = Color("ffc169")
-	elif index%3 == 2:
-		foliage = ["383863","694682","865594","ae609d","e57f95"]
-		blossom = Color("87faff")
 	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_block(Vector3(0,-.8,0),50,.37,40,Color("133458"))
-	_block(Vector3(0,-.44,0),20,.37,12,Color("192a40"))
+	_block(Vector3(0,-.44,0),20,.37,12,Color("15131d"))
 	for x in range(-10,10):
 		for z in range(-6,6):
 			var p := Vector3(x+.5,-.21,z+.5)
-			var c := Color("36546a").lerp(Color("38666e"),rng.randf()).darkened(rng.randf()*.1)
+			var c := Color("575968").lerp(Color("625b59"),rng.randf()).darkened(rng.randf()*.17)
 			if absf(p.x)>9 or absf(p.z)>5:
-				c = c.darkened(.17)
-			_block(p,.989,.21,.989,c,rng.randf_range(.025,.11))
-			if rng.randf()<.23:
+				c = c.darkened(.25)
+			_block(p,.985,.21,.985,c,rng.randf_range(.025,.17))
+			if rng.randf()<.35:
 				for j in 3:
-					var v := p+Vector3(rng.randf_range(-.4,.4),.212,rng.randf_range(-.4,.4))
-					_block(v,.052,.009,.12,Color("659988"),.018,rng.randf()*TAU)
-	var center := Vector3.UP*.008
-	_ring(center,3.04,.04,Color("79918b"))
-	_ring(center,2.92,.1,Color("a89565"),true)
-	_ring(center,1.03,.04,Color("a89565"))
-	for i in 12:
-		var dir := _rad(i*TAU/12)
-		var side := dir.cross(Vector3.UP)*.2
-		var tip := dir*(2.63 if i%3==0 else 1.96)+center
-		_tri(stone,dir*1.15+center,dir*1.53-side+center,tip,Color("698882"))
-		_tri(stone,dir*1.15+center,tip,dir*1.53+side+center,Color("507476"))
-	for signum in [-1,1]:
-		for x in range(-9,10,2):
-			_edge(Vector3(x,0,6.6*signum),true,rng.randf_range(.72,1.1) if signum<0 else .13)
-		for z in range(-5,6,2):
-			_edge(Vector3(10.6*signum,0,z),false,rng.randf_range(.52,.96))
-		for z in [-6,-2,2,6]:
-			_pillar(Vector3(10.65*signum,0,z),1.45 if z<5 else .46,absi(z)==2)
-		_pillar(Vector3(signum*3,0,-6.64),1.25,true)
-	_pillar(Vector3(0,0,-6.64),1.0,false)
-	_gem(Vector3(0,2.68,-6.64),.33,.59,rune)
+					var v: Vector3 = p+Vector3(rng.randf_range(-.4,.4),.212,rng.randf_range(-.4,.4))
+					_block(v,.052,.009,.12,c.darkened(.36),.018,rng.randf()*TAU)
+	var center := Vector3.UP*.006
+	_ring(center,3.04,.05,Color("67212a"))
+	_ring(center,2.92,.1,Color("7c1c24"),true)
+	_ring(center,1.03,.04,Color("962e2b"))
+	for i in 5:
+		var a := i*TAU/5-PI*.5
+		var v: Vector3 = _rad(a)*2.78
+		var w := _rad(a+TAU*.4)*2.78
+		_block((v+w)*.5+Vector3.UP*(.006+i*.0004),v.distance_to(w),.003,.097,Color("791622"),.014,atan2(v.z-w.z,w.x-v.x))
+	for i in 13:
+		var p := Vector3(rng.randf_range(-8.9,8.9),0,rng.randf_range(-5,5))
+		_pool(p,rng.randf_range(.5,1.61))
+		if i%2==0:
+			_bone(p,.76*i)
+			_bone(p+Vector3.LEFT*.29,-i*.45)
+			_skull(p+Vector3.RIGHT*.4,.68)
+	for d in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		for side in [-1,1]:
+			for i in (4 if d.z else 2):
+				_wall(d,side*(3+i*2),1.96)
+			var column: Vector3 = d*(6.56 if d.z else 10.56)+d.cross(Vector3.UP)*side*2.08
+			_pillar(column,.09 if d.z>0 else 1.14,d.z<=0)
+	for side in [-1,1]:
+		_pillar(Vector3(10.55*side,0,-6.55),1.18,false)
+		_pillar(Vector3(10.55*side,0,6.55),.14,false)
+		_chain(Vector3(2.1*side,2,-5.84),Vector3.RIGHT*8.34*side,45)
+		_chain(Vector3(2.1*side,2,-5.8),Vector3.RIGHT*4.27*side,24)
 	for p in obstacles:
 		_pillar(p,.66,false)
-		_gem(p+Vector3(0,.77,.502),.146,.23,rune)
+	_finish(self)
+	_lighting()
+
+func doors(dirs: Array, unlocked: bool):
+	if gate_group:
+		gate_group.free()
+	gate_group = Node3D.new()
+	add_child(gate_group)
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for d in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		if not dirs.has(d):
+			_wall(d,0,3.1)
+			continue
+		var t: Vector3 = d.cross(Vector3.UP)
+		var p: Vector3 = d*(6 if d.z else 10)
+		var c := Color("51ffcf") if unlocked else Color("ff422b")
+		for i in 6:
+			_block(p+d*(.22+i*.45)-Vector3.UP*(.2+i*.075),3 if d.z else .44,.2,.44 if d.z else 3,Color("423745").darkened(.14*i))
+		if not unlocked:
+			var h := .52 if d.z>0 else 1.64
+			for i in range(-4,5):
+				var v: Vector3 = p+t*.316*i+d*.29
+				_block(v,.115,h,.115,Color("70636a"))
+				_gem(v+Vector3.UP*h,.106,.24,Color("9d9297"),false)
+			for k in [.21,.8]:
+				_block(p+d*.29+Vector3.UP*h*k,3 if d.z else .16,.124,.16 if d.z else 3,Color("996342"))
+		for i in [-1,1]:
+			_gem(p+t*1.41*i+Vector3.UP*.34,.132,.32,c)
+		var v: Vector3 = p-d*.86+Vector3.UP*.038
+		if unlocked:
+			for i in 2:
+				var tip: Vector3 = v+d*(i*.45)
+				for k in [-1,1]:
+					var end: Vector3 = tip+t*.52*k-d*.32
+					_tri(glow,tip,end,tip-d*.18,c)
+					_tri(glow,tip-d*.18,end,end-d*.18,c)
+		else:
+			for i in [-1,1]:
+				var a: Vector3 = v+t*.24*i+d*.24
+				var b: Vector3 = v-t*.24*i-d*.24
+				_tri(glow,a,b,b+t*.13,c)
+				_tri(glow,a,b+t*.13,a+t*.13,c)
+	_finish(gate_group, not dirs.is_empty())
+
+func _finish(parent: Node3D, lit_geometry := true):
 	for s in [stone,glow]:
+		if s == glow and not lit_geometry:
+			s.clear()
+			continue
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
 		mat.vertex_color_is_srgb = true
@@ -175,18 +251,16 @@ func setup(index: int, obstacles: Array):
 		s.set_material(mat)
 		var model := MeshInstance3D.new()
 		model.mesh = s.commit()
-		add_child(model)
+		parent.add_child(model)
 		s.clear()
-	_lighting()
-
 func _lighting():
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("0d1934")
+	env.background_color = Color("08070c")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("a6c4ff")
-	env.ambient_light_energy = .66
+	env.ambient_light_color = Color("b5c4ff")
+	env.ambient_light_energy = .28
 	env.glow_enabled = true
 	env.glow_bloom = .08
 	env.glow_intensity = .55
@@ -194,8 +268,8 @@ func _lighting():
 	add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-54,-33,0)
-	sun.light_color = Color("fff0d6")
-	sun.light_energy = 1.28
+	sun.light_color = Color("eee5ff")
+	sun.light_energy = .54
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 55
 	add_child(sun)
@@ -206,7 +280,7 @@ func _lighting():
 	spark.rings = 3
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color("fff4a8")
+	mat.albedo_color = Color("ff833b")
 	spark.material = mat
 	motes.mesh = spark
 	motes.transform_format = MultiMesh.TRANSFORM_3D
@@ -217,8 +291,13 @@ func _lighting():
 
 func _process(delta: float):
 	phase += delta
+	for i in lamps.size():
+		lamps[i].light_energy = 4.7+sin(phase*11+i)*.38+sin(phase*23-i)*.21
 	for i in motes.instance_count:
 		var t := phase*.78+i*17
 		var pos := Vector3(sin(i*7.8)*10+cos(t),1.6+sin(t),6*cos(i*27.3)+sin(t*.72))
 		motes.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*(.65+.54*sin(t*2.3))),pos))
+
+
+
 
