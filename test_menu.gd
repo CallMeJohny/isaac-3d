@@ -25,7 +25,7 @@ func run():
 		game.hp = 1
 		game.resume_save()
 		assert(game.hp==game.cap and game.role==i)
-		game.finish("Konec")
+		game.finish("End")
 		assert(game.read_save().is_empty())
 		game.chamber(true)
 		game.menu.home()

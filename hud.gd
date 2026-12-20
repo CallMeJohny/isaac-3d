@@ -129,7 +129,7 @@ func _paint() -> void:
 		var step := minf(27,218.0/count)
 		for i in count:
 			_heart(Vector2(148+(i-(count-1)*0.5)*step,43),step*0.435,i<stats[0])
-		_label("ÚSKOK",Vector2(66,72),56,12,GOLD)
+		_label("DASH",Vector2(66,72),56,12,GOLD)
 		_bar(Rect2(100,69,154,6),stats[4],GOLD)
 		if stats[5] != "":
 			_plate(Rect2(mid-216,18,432,60))
@@ -162,7 +162,7 @@ func _paint() -> void:
 	_plate(Rect2(center-Vector2(360,120),Vector2(720,240)))
 	_diamond(center-Vector2(0,120),17,BRASS)
 	_diamond(center-Vector2(0,120),12,BLOOD)
-	_label("K R V A V Á   K R Y P T A",center-Vector2(0,74),500,15,GOLD)
+	_label("M A R R O W W A K E",center-Vector2(0,74),500,15,GOLD)
 	_label(heading,center-Vector2(0,15),660,45,IVORY)
 	for i in detail.split("\n").size():
 		_label(detail.split("\n")[i],center+Vector2(0,49+i*26),670,19,GOLD)

@@ -4,21 +4,21 @@ const Models = preload("models.gd")
 const Arena = preload("arena.gd")
 const HUD = preload("hud.gd")
 const GIFTS = {
-	"Prisma":"Dva boční paprsky navíc. Síla každého klesne o 35 %.",
-	"Sliz":"Zásahy zpomalí nepřátele na polovinu.",
-	"Mráz":"Zpomaleným cílům působíš dvojnásobnou škodu. Každý zásah mírně zpomalí.",
-	"Žluč":"Zásah vybuchne a zraní okolní cíle za 60 % síly.",
-	"Trn":"Střela proletí dvěma dalšími cíli.",
-	"Upír":"Po každém boji obnovíš další dva životy.",
-	"Srdce":"Získáš tři životy i tři místa navíc.",
-	"Jiskra":"Síla střel vzroste o 55 %.",
-	"Ostruhy":"Pohyb o 25 % rychlejší, úskok dvakrát častěji.",
-	"Ozvěna":"Úskok vystřelí 12 střel se všemi efekty.",
-	"Kometa":"Střely zatáčejí k nejbližšímu cíli.",
-	"Zvon":"Střílíš o 60 % rychleji.",
-	"Zrcadlo":"Střely se dvakrát odrazí od stěn.",
-	"Pyl":"Střely mají dvojnásobný poloměr a o 25 % větší sílu.",
-	"Vichr":"Střely létají rychleji a odstrkují menší cíle."
+	"Prism":"Two extra shots with 35% less damage per shot",
+	"Slime":"Slow enemies by half",
+	"Frost":"Double damage against slowed enemies",
+	"Bile":"Deal splash damage",
+	"Thorn":"Pierce two more enemies",
+	"Leech":"Recover two extra hearts after a fight",
+	"Heart":"Gain three hearts and increase capacity",
+	"Spark":"Gain 55% damage",
+	"Spurs":"Move faster and dash twice as often",
+	"Echo":"Dash to fire twelve shots",
+	"Comet":"Shots seek enemies",
+	"Bell":"Shoot 60% faster",
+	"Mirror":"Shots bounce off walls twice",
+	"Pollen":"Double shot size and increase damage",
+	"Gale":"Faster shots push enemies back"
 }
 var hud = HUD.new()
 var cam := Camera3D.new()
@@ -29,14 +29,14 @@ var foes := []
 var shots := []
 var items := []
 const DIRS = [Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
-const ARMS = ["Kuše","Trombon","Sekáč"]
+const ARMS = ["Crossbow","Blunderbuss","Cleaver"]
 var cells := {}
 var here := Vector2i.ZERO
 var exits := []
 var weapon := 0
 var held:Node3D
 var relic:Node3D
-var hint := "WASD pohyb   •   Myš + LMB palba   •   1–3 zbraně   •   Mezerník úskok"
+var hint := "WASD move   •   LMB fire   •   1–3 weapons   •   Space dash"
 var hint_time := 7.0
 var seals := 0
 var unlocked := false
@@ -114,7 +114,7 @@ func generate():
 			for j in randi_range(2,4):
 				rocks.append(spots.pop_back())
 		cells[p] = {kind=kind,done=kind=="loot",seen=false,rocks=rocks,blood=[],
-			gift=pool.pop_back() if i%5!=4 and i!=18 else "Krev",level=mini(7,depth[p]+1),index=i}
+			gift=pool.pop_back() if i%5!=4 and i!=18 else "Blood",level=mini(7,depth[p]+1),index=i}
 
 func equip(i):
 	if held:
@@ -159,7 +159,7 @@ func enter(from_dir=Vector2i.ZERO):
 	if cell.done:
 		drop()
 	elif cell.kind in ["queen","warden"]:
-		boss = "Řezník z hlubin" if cell.kind=="warden" else "Matka moru"
+		boss = "The Butcher" if cell.kind=="warden" else "Plague Mother"
 		boss_hp = 82 if cell.kind=="warden" else 155
 		spawn(cell.kind,Vector3(0,0,-3 if hero.position.z>=0 else 3),boss_hp)
 		if cell.kind=="queen":
@@ -214,7 +214,7 @@ func drop():
 	var gift = cells[here].gift
 	if gift=="":
 		return
-	var c = Color("ff1738") if gift=="Krev" else Color("ffcb58")
+	var c = Color("ff1738") if gift=="Blood" else Color("ffcb58")
 	relic = orb(Vector3.ZERO,c,0.33)
 	var jewel := PrismMesh.new()
 	jewel.size = Vector3(0.65,0.86,0.55)
@@ -240,12 +240,12 @@ func travel():
 			cells[here].gift = ""
 			relic.queue_free()
 			relic = null
-			if gift=="Krev":
+			if gift=="Blood":
 				hp = mini(cap,hp+3)
-				hint = "Krev   •   Obnoví až 3 životy"
+				hint = "Blood   •   Restore up to 3 hearts"
 			else:
 				items.append(gift)
-				if gift=="Srdce":
+				if gift=="Heart":
 					cap += 3
 					hp += 3
 				hint = gift+"   •   "+GIFTS[gift]
@@ -276,11 +276,11 @@ func stats():
 		var cell = cells[p]
 		if cell.seen or DIRS.any(func(d): return cells.has(p+d) and cells[p+d].seen) or cell.kind in ["warden","queen"]:
 			chart[p] = ("loot" if cell.gift!="" else "clear") if cell.done and cell.seen else ("boss" if cell.kind in ["warden","queen"] else ("fight" if cell.seen else "unknown"))
-	hud.map_info(chart,here,ARMS[weapon],hint if hint_time>0 else ("Dveře otevřené   •   Pečeti %d/2" % seals if unlocked else ""))
+	hud.map_info(chart,here,ARMS[weapon],hint if hint_time>0 else ("Gates open   •   Seals %d/2" % seals if unlocked else ""))
 	hud.update_stats(hp,cap,cleared,19,1-maxf(dash,0)/dash_time(),boss if fraction>0 else "",fraction,items)
 
 func dash_time():
-	return 0.75 if "Ostruhy" in items else 1.5
+	return 0.75 if "Spurs" in items else 1.5
 
 func _input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -292,7 +292,7 @@ func _input(event):
 				state = "ready"
 			elif state in ["ready","play"]:
 				state = "pause"
-				hud.banner("Krvavá krypta","WASD   Pohyb      •      Myš + LMB / šipky   Palba      •      Mezerník   Úskok\nEsc   Pokračovat      •      R   Nový běh")
+				hud.banner("Marrowwake","WASD   Move      •      LMB / Arrows   Fire      •      Space   Dash\nEsc   Continue      •      R   New run")
 		elif state in ["ready","play"] and event.physical_keycode in [KEY_1,KEY_2,KEY_3]:
 			equip(event.physical_keycode-KEY_1)
 
@@ -331,20 +331,20 @@ func step(dt,move,aim):
 		dash = dash_time()
 		guard = maxf(guard,0.28)
 		tone(320)
-		if "Ozvěna" in items:
+		if "Echo" in items:
 			ring(hero.position,12,16,true)
 	if dash>dash_time()-0.15:
 		move = rush*3.4
 		spark(hero.position,Color.AQUAMARINE,0.28)
-	hero.position = bound(hero.position+move*dt*(8 if "Ostruhy" in items else 6.4),0.45)
+	hero.position = bound(hero.position+move*dt*(8 if "Spurs" in items else 6.4),0.45)
 	hero.visible = guard<=0.15 or guard>0.75 or int(elapsed*16)%3!=0
 	var face = aim if aim else move
 	if face:
 		hero.rotation.y = atan2(face.x,face.z)
 	if aim and cooldown<=0:
-		cooldown = [0.19,0.64,0.42][weapon]*(0.625 if "Zvon" in items else 1.0)
+		cooldown = [0.19,0.64,0.42][weapon]*(0.625 if "Bell" in items else 1.0)
 		tone([520,105,155][weapon])
-		var count = [1,7,9][weapon]+(2 if "Prisma" in items else 0)
+		var count = [1,7,9][weapon]+(2 if "Prism" in items else 0)
 		var arc = [0.36,0.88,2.5][weapon]
 		for i in count:
 			var a = 0 if count==1 else arc*(float(i)/(count-1)-0.5)
@@ -369,7 +369,7 @@ func step(dt,move,aim):
 	if hp<=0:
 		state = "end"
 		hero.visible = true
-		hud.banner("Vykrvácel jsi","Pečeti %d / 2     •     R   Nový běh" % seals)
+		hud.banner("You bled out","Seals %d / 2     •     R   New run" % seals)
 	elif foes.is_empty():
 		hero.visible = true
 		if not unlocked:
@@ -382,11 +382,11 @@ func step(dt,move,aim):
 				s.node.queue_free()
 			shots.clear()
 			arena.doors(exits,true)
-			hp = mini(cap,hp+(3 if "Upír" in items else 1))
+			hp = mini(cap,hp+(3 if "Leech" in items else 1))
 			drop()
 			if seals==2:
 				state = "end"
-				hud.banner("Krypta padla","Obě pečeti zlomeny     •     R   Nový běh")
+				hud.banner("The heart falls","Both seals broken     •     R   New run")
 				return
 		travel()
 
@@ -472,19 +472,19 @@ func spark(p,color,r):
 	t.tween_callback(n.queue_free)
 
 func fire(p,dir,speed,mine=false):
-	var radius = (0.32 if "Pyl" in items else 0.16) if mine else 0.21
-	var n = orb(p,(Color("77dcff") if "Mráz" in items else (Color("9eff56") if "Sliz" in items else Color("ffda85"))) if mine else Color("ff383e"),radius)
+	var radius = (0.32 if "Pollen" in items else 0.16) if mine else 0.21
+	var n = orb(p,(Color("77dcff") if "Frost" in items else (Color("9eff56") if "Slime" in items else Color("ffda85"))) if mine else Color("ff383e"),radius)
 	var core = orb(p,Color.WHITE if mine else Color("ffe793"),radius*0.65)
 	core.reparent(n)
 	core.position = Vector3(0,0.62,0.43)*radius
-	if mine and "Vichr" in items:
+	if mine and "Gale" in items:
 		speed *= 1.4
 	shots.append({node=n,p=p,v=dir*speed,mine=mine,r=radius,hit=[],power=[1.35,0.82,1.65][weapon] if mine else 1.0,life=[3.0,0.55,0.135][weapon] if mine else 4.0,
-		bounces=2 if mine and "Zrcadlo" in items else 0})
+		bounces=2 if mine and "Mirror" in items else 0})
 
 func projectile(s,dt):
 	s.life -= dt
-	if s.mine and "Kometa" in items:
+	if s.mine and "Comet" in items:
 		var nearest := 7.0
 		var goal = null
 		for e in foes:
@@ -517,29 +517,29 @@ func projectile(s,dt):
 			if e.node in s.hit or s.p.distance_to(e.node.position)>e.r+s.r:
 				continue
 			s.hit.append(e.node)
-			var power := 1.55 if "Jiskra" in items else 1.0
-			if "Prisma" in items:
+			var power := 1.55 if "Spark" in items else 1.0
+			if "Prism" in items:
 				power *= 0.65
-			if "Pyl" in items:
+			if "Pollen" in items:
 				power *= 1.25
-			if "Mráz" in items:
+			if "Frost" in items:
 				if e.slow>0:
 					power *= 2
 				e.slow = 0.32
-			if "Sliz" in items:
+			if "Slime" in items:
 				e.slow = 2
-			if "Vichr" in items and e.r<1:
+			if "Gale" in items and e.r<1:
 				e.node.position = bound(e.node.position+s.v.normalized()*0.32,e.r)
 			power *= s.power
 			e.hp -= power
 			bleed(e.node.position)
 			spark(s.p,Color.WHITE,0.62)
-			if "Žluč" in items:
+			if "Bile" in items:
 				for f in foes:
 					if f!=e and f.node.position.distance_to(e.node.position)<2.8:
 						f.hp -= power*0.6
 						spark(f.node.position,Color.ORANGE,0.7)
-			if "Trn" not in items or s.hit.size()>=3:
+			if "Thorn" not in items or s.hit.size()>=3:
 				s.life = 0
 				break
 	if s.life<=0:

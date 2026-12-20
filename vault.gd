@@ -9,7 +9,9 @@ const PALETTES := [
 	["7635bc","ef90ff"], ["008478","b4ff95"], ["bd1027","ff5406"]
 ]
 
-static func build(arena: Node3D, index: int) -> Array:
+static func build(arena: Node3D, index: int, layer: int = 1) -> Array:
+	if layer >= 2:
+		return _depths(arena, posmod(index-1,6), layer == 3)
 	var id := posmod(index-1,6)
 	var ruby := Color(PALETTES[id][0])
 	var gold := Color(PALETTES[id][1])
@@ -167,4 +169,179 @@ static func _chandelier(a,p: Vector3,c: Color,r: float):
 		a._gem(v+Vector3.UP*.42,.068,.17,c)
 		if i%4==0:
 			a._block(v,.048,6-p.y,.048,IRON)
+
+
+# Sweep a tapered tube along a spine. Parallel transport keeps the corners
+# aligned through bends, including the ones at the ends of the ribs.
+static func _tube(a, path: Array, radii: Array, color: Color, lit := false, sides := 7):
+	var batch = a.glow if lit else a.stone
+	var old := []
+	var axis := Vector3.RIGHT
+	for i in path.size():
+		var tangent: Vector3 = (path[mini(i+1,path.size()-1)]-path[maxi(0,i-1)]).normalized()
+		if absf(axis.dot(tangent))>.97:
+			axis = Vector3.BACK if absf(tangent.z)<.9 else Vector3.UP
+		axis = axis.slide(tangent).normalized()
+		var lateral := axis.cross(tangent)
+		var ring := []
+		for j in sides:
+			var angle := TAU*j/sides
+			ring.append(path[i]+(axis*cos(angle)+lateral*sin(angle))*radii[i])
+		if i:
+			a._bridge(batch,old,ring,color)
+		else:
+			for j in sides:
+				a._tri(batch,path[i],ring[j],ring[j-1],color)
+		old = ring
+	for j in sides:
+		a._tri(batch,path.back(),old[j-1],old[j],color)
+
+static func _artery(a,path: Array,width: float,inward: Vector3):
+	var radii := []
+	var highlight := []
+	var taper := []
+	for i in path.size():
+		var r := width*lerpf(1,.21,float(i)/(path.size()-1))
+		radii.append(r)
+		highlight.append(path[i]+inward*r*.88)
+		taper.append(r*.22)
+	_tube(a,path,radii,Color("650824"))
+	_tube(a,highlight,taper,Color("ff2950"),true,5)
+
+static func _tissue(a,p: Vector3,t: Vector3,n: Vector3,length: float,rng: RandomNumberGenerator):
+	var count := roundi(length/.46)
+	for i in count:
+		var offset := length*(i+.5)/count
+		var path := []
+		var sizes := []
+		for j in 9:
+			var s := j/8.0
+			var wave := sin(PI*s)*minf(.86,minf(offset,length-offset)*.57)
+			path.append(p+t*(offset+wave)+Vector3.UP*(s*5.92)+n*(.07+.13*cos(s*10+i*.63)))
+			sizes.append(.32+rng.randf_range(.01,.14))
+		var muscle := Color("79142c").lerp(Color("ac3641"),rng.randf())
+		_tube(a,path,sizes,muscle,false,8)
+		if i%2==1:
+			var fiber := []
+			for v in path:
+				fiber.append(v+n*.34+t*.1)
+			_tube(a,fiber,[.04,.07,.07,.06,.04,.05,.07,.06,.05],Color("c25c58"),false,5)
+	var base := p+n*.53
+	var trunk := []
+	for i in 9:
+		var u := float(i)/8
+		var v := base+t*(length*(.45+.16*sin(8*u)))+Vector3.UP*(5.72-5.64*u)
+		trunk.append(v)
+		if i in [1,3,5,6]:
+			for side in [-1,1]:
+				var w: Vector3 = t*side
+				var segment := [v,v+w*.54+Vector3.DOWN*.43,v+w*1.05+Vector3.DOWN*.48,v+w*1.48+Vector3.DOWN]
+				_artery(a,segment,.098,n)
+				var fork: Vector3 = segment[2]
+				_artery(a,[fork,fork+w*.37+Vector3.UP*.2,fork+w*.65+Vector3.UP*.52],.055,n)
+	_artery(a,trunk,.213,n)
+
+static func _basalt(a,p: Vector3,t: Vector3,n: Vector3,length: float,rng: RandomNumberGenerator):
+	var count := ceili(length/.64)
+	for i in count:
+		var v := p+t*(length*(i+.5)/count)
+		var h := rng.randf_range(1.05,4.7)
+		var color := Color("27202a").lerp(Color("524353"),rng.randf())
+		var lean := t*rng.randf_range(-.18,.18)
+		var mid := v+n*.09+Vector3.UP*h+lean
+		_tube(a,[v,mid-Vector3.UP*.29,mid],[.52,.47,.31],color,false,6)
+		_tube(a,[v+Vector3.UP*6,mid+Vector3.UP*.29,mid+Vector3.UP*.12],[.51,.44,.28],color.darkened(.24),false,6)
+		_tube(a,[mid-Vector3.UP*.22,mid+Vector3.UP*.31],[.356,.34],Color("fc4d0e"),true,6)
+		if i%4==1:
+			var path := []
+			for j in 10:
+				path.append(v+n*.48+Vector3.UP*(j*.62)+t*(.13*sin(j*1.8+i)))
+			_tube(a,path,[.24,.18,.19,.16,.12,.17,.14,.19,.21,.08],Color("d93102"),true,6)
+			var core := []
+			for pt in path:
+				core.append(pt+n*.134)
+			_tube(a,core,[.112,.079,.081,.05,.03,.046,.045,.076,.094,.025],Color("ffb21f"),true,5)
+			var stream: Array = [path[0]]
+			for j in 6:
+				stream.append(v+n*(.86+j*.54)+Vector3.UP*.015+t*rng.randf_range(-.34,.34))
+			_tube(a,stream,[.13,.098,.067,.041,.046,.03,.009],Color("ff5904"),true,5)
+
+static func _depths(a,id: int,heart: bool) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1327+id*497
+	var pillars := []
+	a.stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	a.glow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for d in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		var origin: Vector3 = d*(5.98 if d.z else 9.98)
+		var length := 8.04 if d.z else 4.04
+		for side in [-1,1]:
+			var tangent: Vector3 = d.cross(Vector3.UP)*side
+			var start := origin+tangent*1.96
+			if heart:
+				_tissue(a,start,tangent,-d,length,rng)
+			else:
+				_basalt(a,start,tangent,-d,length,rng)
+			var jaw: Vector3 = start-d*.51
+			if heart:
+				_tube(a,[jaw,jaw+Vector3.UP*2.7,jaw+Vector3.UP*3.48-tangent*.48,origin-d*.55+tangent*.55+Vector3.UP*3.92,origin-d*.52+Vector3.UP*3.8],[.27,.28,.24,.19,.11],Color("f2bb93"),false,9)
+			else:
+				_tube(a,[jaw,jaw+Vector3.UP*2.7,jaw+Vector3.UP*4.05-tangent*.35],[.37,.32,.073],Color("392735"),false,6)
+		for j in range(-4,5):
+			var crown: Vector3 = origin-d*.17+d.cross(Vector3.UP)*j*.44+Vector3.UP*6
+			var end := crown+Vector3.DOWN*(2.33+.13*absf(j))
+			if heart:
+				_tube(a,[crown,end+Vector3.UP*.2,end],[.41,.4,.24],Color("922337"))
+			else:
+				_tube(a,[crown,end+Vector3.UP*.46,end+Vector3.DOWN*rng.randf_range(.1,.64)],[.48,.33,.02],Color("35242c"),false,6)
+	# Ceiling and matching terrain. Keep the floor within the original plane
+	# so pickups and the existing splatter decals remain visible.
+	for i in range(-10,10):
+		var roof := Vector3(i+.5,5.86,0)
+		var c := Color("81142e") if heart else Color("362335")
+		_tube(a,[roof+Vector3.FORWARD*6,roof+Vector3.FORWARD*3,roof,roof+Vector3.BACK*3,roof+Vector3.BACK*6],[.76,.66,.72,.69,.76],c.darkened(rng.randf()*.27),false,7)
+		if not heart:
+			for j in 6:
+				var p := roof+Vector3.BACK*rng.randf_range(-5.4,5.4)
+				_tube(a,[p,p+Vector3.DOWN*.92,p+Vector3.DOWN*rng.randf_range(1.1,2.65)+Vector3.RIGHT*.21],[.54,.35,.024],Color("2d202c"),false,5)
+	for z in [-2.6,2.6]:
+		if (id==1 and z>0) or (id==3 and z<0):
+			continue
+		var x: float = [5.15,5.75,6.65,4.7,5.3,6.75][id]
+		for s in [-1,1]:
+			var p := Vector3(s*x,0,z)
+			pillars.append(p)
+			if heart:
+				_tube(a,[p,p+Vector3.UP*.57,p+Vector3.UP*2.43,p+Vector3.UP*3.5,p+Vector3.UP*5.63],[.82,.59,.56,.67,1.05],Color("7e1828"),false,10)
+				for k in 8:
+					var v: Vector3 = a._rad(k*PI*.25)
+					_artery(a,[p+v*.83,p+v*.57+Vector3.UP,p+v*.55+Vector3.UP*2.45,p+v*.66+Vector3.UP*3.5,p+v*1.2+Vector3.UP*5.29],.106,v)
+				_tube(a,[p+Vector3.UP*1.6,p+Vector3.UP*2.9,p+Vector3.UP*3.65+Vector3.LEFT*s*.65,p+Vector3.UP*4.2+Vector3.LEFT*s*x*.53,Vector3(.1*s,4.73,z)],[.48,.46,.36,.25,.13],Color("e9b18b"),false,10)
+			else:
+				for k in 7:
+					var off: Vector3 = a._rad(k*PI/3)*(.47 if k<6 else 0)
+					var v: Vector3 = p+off
+					var split := v+Vector3.UP*rng.randf_range(1.28,3.8)
+					var color := Color("57404a").darkened(rng.randf()*.45)
+					_tube(a,[v,split-Vector3.UP*.15,split],[.35,.31,.236],color,false,6)
+					_tube(a,[split,split+Vector3.UP*.12],[.246,.235],Color("ff730e"),true,6)
+					_tube(a,[split+Vector3.UP*.12,v+Vector3.UP*3.98,v+off+Vector3.UP*5.9],[.263,.34,.64],color,false,6)
+	if heart:
+		for j in range(-4,5):
+			var p := Vector3(0,4.99,j*1.29)
+			for side in [-1,1]:
+				var out: Vector3 = Vector3.RIGHT*side
+				_tube(a,[p,p+out*3+Vector3.DOWN*.11,p+out*6.93+Vector3.DOWN*.57,p+out*8.92+Vector3.DOWN*1.34,p+out*9.39+Vector3.DOWN*2.15],[.235,.218,.193,.163,.068],Color("d89c7a"),false,8)
+			_tube(a,[p+Vector3.FORWARD*.65,p,p+Vector3.BACK*.65],[.38,.52,.38],Color("c78569"),false,9)
+			for side in [-1,1]:
+				var edge := Vector3(9.26*side,.028,j*1.29)
+				_artery(a,[edge,edge+Vector3.LEFT*side*1.45+Vector3.FORWARD*.42,edge+Vector3.LEFT*side*2.85,edge+Vector3.LEFT*side*4.23+Vector3.BACK*.81],.084,Vector3.UP)
+	a._finish(a)
+	var mesh: MeshInstance3D = a.get_child(-1)
+	var mat: StandardMaterial3D = mesh.mesh.surface_get_material(0)
+	var beat: Tween = a.create_tween().set_loops()
+	beat.tween_property(mat,"albedo_color",Color(1.38,1.21,1.05),.13 if heart else .61)
+	beat.tween_property(mat,"albedo_color",Color(.57,.48,.56),.55 if heart else .88)
+	beat.tween_interval(.19)
+	return pillars
 

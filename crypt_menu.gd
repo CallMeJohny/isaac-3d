@@ -1,8 +1,8 @@
 extends CanvasLayer
 
 const M = preload("models.gd")
-const NAMES = ["Kajícník","Šelma","Strážkyně"]
-const TRAITS = ["12 srdcí   •   Stálá palba   •   Začíná s Trnem","8 srdcí   •   Rychlá palba a pohyb   •   Začíná s Upírem","10 srdcí   •   Silnější zásahy   •   Začíná s Mrazem"]
+const NAMES = ["Penitent","Ravager","Warden"]
+const TRAITS = ["12 hearts   •   Steady fire   •   Starts with Thorn","8 hearts   •   Swift movement and fire   •   Starts with Leech","10 hearts   •   Heavy shots   •   Starts with Frost"]
 const ACCENT = ["e2af6d","ee4b3b","81dbff"]
 var game
 var panel := Control.new()
@@ -73,7 +73,7 @@ func backdrop():
 	bg.size = Vector2(1280,720)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bg)
-	text_at("K   R   V   A   V   Á       K   R   Y   P   T   A" if game.state!="menu" else "P   O   D       K   A   T   E   D   R   Á   L   O   U",80,66,16,GOLD)
+	text_at("M   A   R   R   O   W   W   A   K   E" if game.state!="menu" else "B   E   N   E   A   T   H       T   H   E       S   K   I   N",80,66,16,GOLD)
 
 func portrait(i):
 	if is_instance_valid(figure):
@@ -117,38 +117,37 @@ func home():
 	game.cam.rotation = Vector3.ZERO
 	game.cam.fov = 58
 	portrait(chosen)
-	text_at("KRVAVÁ",76,123,76)
-	text_at("KRYPTA",76,197,86,Color("d53043"))
-	text_at("Šest síní pod katedrálou. Jeden život.",82,315,19,GOLD)
-	button("Nový běh",80,386,360,select.bind(0),true)
+	text_at("MARROWWAKE",74,186,73)
+	text_at("Three depths. Six seals. One pulse.",82,315,19,GOLD)
+	button("New run",80,386,360,select.bind(0),true)
 	var saved = game.read_save()
-	var caption = "Pokračovat"
+	var caption = "Continue"
 	if saved.size():
-		caption += "   ·   "+NAMES[saved.role]+"   /   "+str(saved.room)
+		caption += "   ·   "+NAMES[saved.role]+"   /   "+"Depth "+str(saved.get("depth",1))
 	button(caption,80,450,360,game.resume_save).disabled = saved.is_empty()
-	button("Ukončit hru",80,514,360,get_tree().quit)
-	text_at("WASD    Pohyb      /      Myš    Palba      /      Mezerník    Úskok      /      Esc    Pauza",82,653,15,GOLD)
+	button("Quit",80,514,360,get_tree().quit)
+	text_at("WASD   Move     /     LMB   Fire     /     Space   Dash     /     E   Interact     /     M   Map     /     Esc   Pause",82,653,15,GOLD)
 
 func select(i):
 	chosen = i
 	backdrop()
 	portrait(i)
-	text_at("Vyber postavu",78,124,48)
+	text_at("Choose a vessel",78,124,48)
 	for j in 3:
 		button(NAMES[j],80,226+j*63,340,select.bind(j),j==i)
 	text_at(TRAITS[i],80,434,18,Color(ACCENT[i]))
-	text_at("Nový běh nahradí uloženou pozici." if game.read_save().size() else "Postup se ukládá při vstupu do síně.",80,479,16,GOLD)
-	button("Vstoupit do krypty",80,550,340,game.begin.bind(i),true)
-	button("Zpět",434,550,125,home)
+	text_at("Starting a run replaces your current save." if game.read_save().size() else "Progress saves when you enter or clear a room.",80,479,16,GOLD)
+	button("Descend",80,550,340,game.begin.bind(i),true)
+	button("Back",434,550,125,home)
 
 func overlay(title,paused):
 	backdrop()
 	text_at(title,78,149,50)
-	text_at(NAMES[game.role]+"    /    Síň "+str(game.room)+" ze 6",80,229,22,GOLD)
+	text_at(NAMES[game.role]+"    /    E interact    /    M map",80,229,22,GOLD)
 	if paused:
-		button("Zpět do hry",80,321,360,game.unpause,true)
-		button("Uložit a vrátit se do nabídky",80,386,360,game.leave)
-		text_at("Pokračování obnoví začátek aktuální síně.",80,460,17,GOLD)
+		button("Resume",80,321,360,game.unpause,true)
+		button("Save and return to menu",80,386,360,game.leave)
+		text_at("Resume from your last room checkpoint.",80,460,17,GOLD)
 	else:
-		button("Nový běh",80,321,360,game.restart,true)
-		button("Hlavní nabídka",80,386,360,game.leave)
+		button("New run",80,321,360,game.restart,true)
+		button("Main menu",80,386,360,game.leave)

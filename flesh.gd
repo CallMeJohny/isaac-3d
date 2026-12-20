@@ -7,44 +7,6 @@ static func link(parent,a:Vector3,b:Vector3,r:float,c:String):
 	n.quaternion = Quaternion(Vector3.BACK,a.direction_to(b))
 	return n
 
-static func palm(cam):
-	var root = M.pivot(cam,0.31,-0.24,-0.57)
-	root.rotation.z = -0.31
-	root.rotation.y = -0.36
-	var skin = "8e5148"
-	link(root,Vector3(0,-0.08,0),Vector3(0.12,-0.52,0.09),0.097,skin)
-	M.part(root,skin,0,0,0,0.132,0.151,0.055)
-	for i in 5:
-		var p = Vector3((i-1.5)*0.058,0.089-abs(i-1.5)*0.012,0)
-		var d = Vector3((i-1.5)*0.017,[0.066,0.077,0.072,0.055,0.04][i],0)
-		if i==4:
-			p = Vector3(-0.09,-0.062,0.008)
-			d = Vector3(-0.048,0.04,0.014)
-		for j in 3:
-			d.z = -0.01+j*0.019
-			link(root,p,p+d,0.031-j*0.003,skin if j<2 else "783332")
-			p += d
-			M.part(root,"783634",p.x,p.y,p.z,0.028-j*0.002,0.026,0.028-j*0.002)
-			d *= 0.81
-		M.part(root,"2d111c",p.x,p.y+0.026,p.z,0.017,0.045,0.014,0,true).rotation.z = -0.2*(i-1.5) if i<4 else 0.66
-	var socket = M.pivot(root,-0.062,0,0.008)
-	socket.rotation.y = -0.75
-	for i in 18:
-		var a = TAU*i/18.0
-		var p = Vector3(0.08*cos(a),0.053*sin(a),0.051)
-		var q = Vector3(0.117*cos(a+0.2),0.132*sin(a+0.2),0.025)
-		link(socket,p,q,0.005,"6e0015")
-		M.part(socket,"710317",p.x,p.y,p.z,0.023,0.022,0.019)
-	M.part(socket,"f0afa0",0,0,0.053,0.082,0.054,0.045,0.12)
-	var iris = M.pivot(socket,0,0,0.096)
-	M.part(iris,"950017",0,0,0,0.041,0.045,0.012,0.47)
-	M.part(iris,"fa3413",0,0,0.006,0.032,0.036,0.011,0.38)
-	M.part(iris,"170514",0,0,0.016,0.011,0.03,0.005)
-	M.part(iris,"fff2da",-0.012,0.018,0.02,0.006,0.006,0.004,1.3)
-	for i in 3:
-		M.part(socket,"a30519",0.042*i-0.045,-0.079,0.047,0.005,0.028+i*0.01,0.005,0.15)
-	return [root,iris]
-
 static func viscera(n,kind):
 	var b = n.get_child(0)
 	var flying = kind in ["moth","wasp"]
@@ -104,59 +66,140 @@ static func wound(arena,e,dead):
 				debris(arena,part_node,part_node.global_position)
 				break
 
+# Consecutive cross sections share vertices for continuous silhouettes at joints.
+static func _sweep(parent:Node3D, path:Array, radii:Array, mat:Material, sides:int = 16) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var right := Vector3.RIGHT
+	var total := path.size()
+	for i in total:
+		var point:Vector3 = path[i]
+		var ahead:Vector3 = path[mini(total-1,i+1)]-path[maxi(0,i-1)]
+		var up := right.cross(ahead).normalized()
+		right = ahead.cross(up).normalized()
+		var width:Vector2 = radii[i] if radii[i] is Vector2 else Vector2.ONE*radii[i]
+		for k in sides:
+			var a := TAU*k/sides
+			var offset := right*cos(a)*width.x + up*sin(a)*width.y
+			st.set_normal((right*cos(a)/width.x + up*sin(a)/width.y).normalized())
+			st.add_vertex(point+offset)
+			if i>0:
+				var u := (i-1)*sides+k
+				var v := (i-1)*sides+(k+1)%sides
+				for idx in [u,v,v+sides,u,v+sides,u+sides]:
+					st.add_index(idx)
+	var mesh := MeshInstance3D.new()
+	parent.add_child(mesh)
+	mesh.mesh = st.commit()
+	mesh.material_override = mat
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+static func _material(hex:String,roughness:float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(hex)
+	m.roughness = roughness
+	m.emission_enabled = true
+	m.emission = m.albedo_color
+	m.emission_energy_multiplier = 0.13
+	return m
+
+static var dermis:StandardMaterial3D
+static func _skin() -> StandardMaterial3D:
+	if dermis:
+		return dermis
+	dermis = _material("e8aba1",0.58)
+	var n := FastNoiseLite.new()
+	n.frequency = 0.042
+	n.fractal_octaves = 5
+	n.fractal_gain = 0.65
+	var texture := NoiseTexture2D.new()
+	texture.width = 256
+	texture.height = 256
+	texture.noise = n
+	texture.seamless = true
+	texture.color_ramp = Gradient.new()
+	texture.color_ramp.offsets = PackedFloat32Array([0.0,0.28,0.54,0.81,1.0])
+	texture.color_ramp.colors = PackedColorArray([Color("511e49"),Color("925458"),Color("c68a78"),Color("d9b795"),Color("9d5954")])
+	dermis.albedo_texture = texture
+	dermis.uv1_triplanar = true
+	dermis.uv1_scale = Vector3.ONE*5.7
+	return dermis
+
 static func artery_hand(cam):
-	var root = M.pivot(cam,0.245,-0.246,-0.54)
+	var root := M.pivot(cam,0.245,-0.246,-0.54)
 	root.rotation = Vector3(-0.09,0.19,-0.12)
-	var skin = "86504b"
-	link(root,Vector3(0,-0.016,-0.045),Vector3(0.09,-0.13,0.55),0.105,skin)
-	M.part(root,skin,0,-0.01,-0.119,0.134,0.065,0.148)
+	var skin := _skin()
+	var nail := _material("361421",0.24)
+	var bruise := _material("66313b",0.61)
+	var vein := _material("5e3045",0.42)
+	var artery := _material("b60925",0.24)
+	var tendon := _material("c28878",0.51)
+	var wet := _material("fd4350",0.18)
+	_sweep(root,[
+		Vector3(0.113,-0.154,0.59),Vector3(0.067,-0.086,0.34),Vector3(0.028,-0.049,0.19),
+		Vector3(0.006,-0.026,0.08),Vector3(0,-0.018,0.028),Vector3(0,-0.017,-0.012),
+		Vector3(0,-0.018,-0.081),Vector3(0,-0.017,-0.146),Vector3(0,-0.013,-0.189),
+		Vector3(0,-0.014,-0.216),Vector3(0,-0.015,-0.235)],
+		[Vector2(0.148,0.129),Vector2(0.129,0.112),Vector2(0.103,0.094),Vector2(0.087,0.078),
+		Vector2(0.088,0.074),Vector2(0.098,0.072),Vector2(0.117,0.071),Vector2(0.13,0.061),
+		Vector2(0.127,0.054),Vector2(0.115,0.034),Vector2(0.09,0.004)],skin,28)
 	for i in 4:
-		var p = Vector3((i-1.5)*0.058,0,-0.201)
-		var d = Vector3((i-1.5)*0.019,0.025,-0.091+abs(i-1.3)*0.012)
+		var x := (i-1.5)*0.061
+		var splay := (i-1.5)*0.031
+		var reach:float = [0.087,0.109,0.101,0.072][i]
+		var r:float = [0.031,0.033,0.031,0.026][i]
+		var base := Vector3(x,-0.009,-0.191+absf(x)*0.12)
+		var knuckle := base+Vector3(splay,0.018,-reach)
+		var joint := knuckle+Vector3(splay*0.41,reach*0.63,-0.052)
+		var tip := joint+Vector3(-splay*0.28,reach*0.61,0.013)
+		_sweep(root,[base+Vector3(0,0,0.036),base,base.lerp(knuckle,0.51),knuckle,knuckle.lerp(joint,0.46),joint,joint.lerp(tip,0.6),tip,tip+Vector3.UP*0.014,tip+Vector3.UP*0.02],
+			[r*0.91,r*1.14,r*0.96,r*1.02,r*0.83,r*0.9,r*0.75,r*0.71,r*0.53,0.001],skin)
 		for j in 3:
-			var q = p+d
-			link(root,p,q,0.032-j*0.003,skin if j<2 else "6b353e")
-			M.part(root,"72383a",q.x,q.y,q.z,0.028-j*0.002,0.029,0.029)
-			p = q
-			d = Vector3(d.x*0.4,0.048,-0.033+j*0.044)
-		M.part(root,"321420",p.x,p.y+0.026,p.z+0.016,0.019,0.046,0.015,0,true).rotation.x = 0.7
-	link(root,Vector3(0.075,0,-0.07),Vector3(0.175,0.034,-0.158),0.049,skin)
-	link(root,Vector3(0.175,0.034,-0.158),Vector3(0.19,0.11,-0.186),0.035,skin)
-	M.part(root,"301423",0.185,0.137,-0.19,0.021,0.049,0.015,0,true).rotation.z = 0.34
+			var fold := joint+Vector3(0,(j-1)*0.005,r*0.85)
+			_sweep(root,[fold+Vector3(-0.017,0,-0.006),fold,fold+Vector3(0.017,0,-0.006)],[0.0004,0.0013,0.0004],bruise,6)
+		_sweep(root,[tip+Vector3(0,-0.025,-0.016),tip+Vector3(0,0.005,-0.017),tip+Vector3(0,0.034,-0.004),tip+Vector3(0,0.052,0.021)],
+			[Vector2(0.015,0.005),Vector2(0.019,0.009),Vector2(0.011,0.006),Vector2.ONE*0.0005],nail)
+		_sweep(root,[Vector3(x*0.43,0.039,-0.074),Vector3(x*0.78,0.042-absf(x)*0.079,-0.149),base+Vector3.UP*0.029],[0.007,0.008,0.004],tendon)
+	# Opposing thumb with its own thenar pad and hooked keratin tip.
+	_sweep(root,[Vector3(0.024,-0.021,0.002),Vector3(0.068,-0.01,-0.064),Vector3(0.116,0.007,-0.104),Vector3(0.157,0.031,-0.131),Vector3(0.178,0.063,-0.156),Vector3(0.183,0.098,-0.174),Vector3(0.173,0.127,-0.179),Vector3(0.167,0.138,-0.177)],
+		[0.047,0.062,0.051,0.039,0.038,0.032,0.025,0.002],skin,20)
+	_sweep(root,[Vector3(0.198,0.082,-0.182),Vector3(0.2,0.114,-0.185),Vector3(0.177,0.152,-0.188),Vector3(0.15,0.172,-0.178)],
+		[0.009,Vector2(0.014,0.023),0.012,0.0005],nail)
 	for side in [-1,1]:
-		var last = Vector3(0,0.065,0.028)
-		for i in 8:
-			var p = Vector3(0.016*i+side*(0.03+0.014*sin(i)),0.072-i*0.009,0.052*i)
-			link(root,last,p,0.009,"55152b")
-			last = p
+		var branch := []
+		var span := []
+		for i in 14:
+			var a := i/13.0
+			var x:float = 0.04*a+side*(0.047+0.009*sin(i*1.1))
+			var p := Vector3(x,0.042-0.017*a,0.299*a-0.025)
+			branch.append(p)
+			span.append(0.006+0.002*sin(i*0.7))
+			if i%4==1:
+				_sweep(root,[p,p+Vector3(0.02*side,-0.009,0.022),p+Vector3(0.04*side,-0.031,0.07)],[0.004,0.003,0.001],vein,8)
+		_sweep(root,branch,span,vein,9)
 		for i in 5:
-			var p = Vector3(0.045*side,0.067,0.05-i*0.028)
-			link(root,p,p+Vector3(0.045*side,0,0.022),0.011,"4a1020")
-	M.part(root,"380818",0,0.064,-0.022,0.069,0.012,0.116)
-	for i in 16:
-		var a = TAU*i/16
-		M.part(root,"922031",0.062*cos(a),0.067,-0.025+0.102*sin(a),0.019,0.019,0.026)
-	var vessel = M.pivot(root,0,0.107,-0.087)
-	var prev = Vector3(0,-0.067,0.21)
-	for i in 14:
-		var p = Vector3(0.009*sin(i*0.66),-0.06+0.074*sin(i*0.13),0.193-i*0.022)
-		var tube = MeshInstance3D.new()
-		var segment = CylinderMesh.new()
-		segment.top_radius = 0.029
-		segment.bottom_radius = 0.029
-		segment.height = p.distance_to(prev)+0.006
-		tube.mesh = segment
-		vessel.add_child(tube)
-		tube.position = p.lerp(prev,0.5)
-		tube.quaternion = Quaternion(Vector3.UP,prev.direction_to(p))
-		tube.material_override = M.part(vessel,"aa0c24",p.x,p.y,p.z,0.029,0.029,0.029).material_override
-		link(vessel,prev+Vector3(0,0.029,0),p+Vector3(0,0.029,0),0.008,"ec2534")
-		prev = p
+			var z := 0.041-i*0.035
+			_sweep(root,[Vector3(0,0.047,z),Vector3(side*0.051,0.058,z-0.013),Vector3(side*0.076,0.024,z-0.021)],[0.019,0.011,0.004],artery,10)
+	M.part(root,"3c0014",0,0.053,-0.042,0.063,0.015,0.138)
+	var vessel := M.pivot(root,0,0.107,-0.087)
+	var path := []
+	var widths := []
+	var stripe := []
+	for i in 23:
+		var u := i/22.0
+		var p := Vector3(0.011*sin(u*TAU),-0.08+0.094*sin(u*PI/2),0.236-0.332*u)
+		var width := 0.03+0.003*cos(u*TAU*5)
+		path.append(p)
+		widths.append(width)
+		stripe.append(p+Vector3(0.008*sin(i*0.7),width-0.002,0))
+	_sweep(vessel,path,widths,artery,24)
+	widths.fill(0.004)
+	_sweep(vessel,stripe,widths,wet,8)
 	M.part(vessel,"ff1729",0,0.014,-0.096,0.034,0.035,0.048,0.8)
 	return [root,vessel]
 
 static func mutate(vessel,item):
-	if item not in ["Rozštěp","Pekelná síra"]:
+	if item not in ["Split","Brimstone"]:
 		var hue = preload("relics.gd").HUES[item]
 		for i in 3:
 			M.part(vessel,hue,0.025,0.019-i*0.014,-0.05+i*0.086,0.011,0.016,0.025,0.65)
@@ -165,7 +208,7 @@ static func mutate(vessel,item):
 		var prev = Vector3(0,-0.04,0.156)
 		for i in 11:
 			var p = Vector3(side*0.03*minf(1,i*0.25),0.012-0.045*pow(1-i/10.0,2),0.154-i*0.025)
-			if item=="Rozštěp":
+			if item=="Split":
 				link(vessel,prev,p,0.022,"af0922")
 			else:
 				M.part(vessel,"ff760b",p.x,p.y+0.019,p.z,0.009,0.012,0.018,2.1)

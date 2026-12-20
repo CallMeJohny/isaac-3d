@@ -2,8 +2,8 @@ extends RefCounted
 
 const M = preload("models.gd")
 const HUES := {
-	"Rozštěp":"ff5774", "Pekelná síra":"ff8426", "Mráz":"81efff", "Trn":"b2dd64",
-	"Upír":"efbadb", "Ozvěna":"b093ff", "Sraženina":"ed2644", "Žluč":"c5f822"
+	"Split":"ff5774", "Brimstone":"ff8426", "Frost":"81efff", "Thorn":"b2dd64",
+	"Leech":"efbadb", "Echo":"b093ff", "Clot":"ed2644", "Bile":"c5f822"
 }
 
 class Offering extends Node3D:
@@ -75,7 +75,7 @@ static func altar(parent:Node3D,title:String,description:String) -> Node3D:
 
 static func _sculpt(p:Node3D,title:String,c:String) -> void:
 	match title:
-		"Rozštěp":
+		"Split":
 			for s in [-1,1]:
 				var blade := M.pivot(p,0.126*s,0,0)
 				blade.rotation.z = -s*0.41
@@ -83,7 +83,7 @@ static func _sculpt(p:Node3D,title:String,c:String) -> void:
 				M.part(blade,"851333",0,-0.215,0,0.105,0.075,0.093,0.7,true).rotation.z = PI
 				M.box(blade,M.GOLD,0,-0.14,0,0.23,0.036,0.19,0.28)
 				M.part(blade,M.BONE,0,-0.034,0.08,0.011,0.11,0.012,1.4)
-		"Pekelná síra":
+		"Brimstone":
 			for i in 7:
 				var a := i*TAU/7
 				var x := 0.145*sin(a)
@@ -91,7 +91,7 @@ static func _sculpt(p:Node3D,title:String,c:String) -> void:
 				M.part(p,"d4320c",x,-0.11,z,0.105,0.135,0.105,0.6)
 				M.part(p,c,x,0.046+0.052*sin(i*3),z,0.099,0.2,0.094,1.4,true).rotation.z = 0.41*sin(a)
 			M.part(p,"ffdd6a",0,0.087,0,0.156,0.27,0.146,1.8,true)
-		"Mráz":
+		"Frost":
 			for i in 6:
 				var arm := M.pivot(p,0,0,0)
 				arm.rotation.z = TAU*i/6
@@ -99,20 +99,20 @@ static func _sculpt(p:Node3D,title:String,c:String) -> void:
 				for s in [-1,1]:
 					M.part(arm,c,0.046*s,0.18,0,0.035,0.076,0.035,1,true).rotation.z = -0.84*s
 			M.part(p,"efffff",0,0,0,0.111,0.111,0.111,1.3)
-		"Trn":
+		"Thorn":
 			p.rotation.x = 0.16
 			M.part(p,c,0,0.01,0,0.1,0.342,0.1,0.7,true)
 			for i in 8:
 				var branch := M.pivot(p,0,-0.255+0.057*i,0)
 				branch.rotation.y = i*2.83
 				M.part(branch,"85a02d",0.114,0.043,0,0.065,0.129,0.058,0.6,true).rotation.z = -1.05
-		"Upír":
+		"Leech":
 			M.part(p,"6e132c",0,0.126,0,0.276,0.109,0.139)
 			for s in [-1,1]:
 				M.part(p,c,s*0.154,-0.035,0,0.096,0.19,0.082,0.5,true).rotation.z = PI-s*0.14
 				M.part(p,"f30e2e",s*0.13,-0.238,0,0.03,0.065,0.03,1)
 				M.part(p,M.BONE,s*0.051,0.04,0.082,0.051,0.081,0.04,0.3)
-		"Ozvěna":
+		"Echo":
 			for i in 3:
 				var radius := 0.114+0.089*i
 				var hoop := M.pivot(p,0,0,0)
@@ -121,14 +121,14 @@ static func _sculpt(p:Node3D,title:String,c:String) -> void:
 					var a := TAU*j/18
 					M.box(hoop,c,radius*cos(a),radius*sin(a),0,0.026,radius*0.36,0.024,1.36).rotation.z = a
 			M.part(p,"fdf2ff",0,0,0,0.067,0.067,0.067,1.6)
-		"Sraženina":
+		"Clot":
 			M.part(p,"7f0815",0,0,0,0.23,0.213,0.23)
 			for i in 24:
 				var y := 1.0-(i+0.5)/12
 				var r := sqrt(1-y*y)
 				var size := 0.088+0.032*cos(i)
 				M.part(p,c if i%3 else "860827",0.207*r*sin(2.4*i),0.21*y,0.207*r*cos(2.4*i),size,size,size,0.52)
-		"Žluč":
+		"Bile":
 			M.part(p,c,0,-0.077,0,0.206,0.217,0.206,0.91)
 			M.part(p,c,0,0.124,0,0.198,0.215,0.198,0.9,true)
 			for i in 5:

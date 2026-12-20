@@ -1,56 +1,69 @@
-# Krvavá krypta
+# Marrowwake
 
-Otevři `project.godot` v Godotu 4.8 a stiskni **F5**. Výchozí FPS scéna `fps.tscn` startuje do české nabídky.
+A first-person roguelite for Godot 4.8. Open `project.godot`, press **F5**, choose **New run**, select a vessel and press **Descend**. The project generates its 3D models, animation and effects in GDScript.
 
-![Výběr běhu](title.png)
+![Main menu](title.png)
 
-## FPS pod katedrálou
+## The descent
 
-Vyber si postavu a projdi šest síní v pevném pořadí. Ve třetí síni čeká Řezník, v šesté Železný kat. WASD ovládá pohyb, myš míření, levé tlačítko palbu a mezerník úskok. Esc otevře pauzu. Po konci běhu můžeš začít znovu klávesou R.
+Each run has three depths with 14 connected rooms apiece. Clear the two red boss rooms on each map. After the second seal, stand in the central rift in a boss room and press **E** to descend. The Living Core requires the Harrow's seal before the final fight.
 
-| Postava | Srdce | Vlastnost | První relikvie |
-|---|---|---|---|
-| Kajícník | 12 | Vyrovnaná palba | Trn |
-| Šelma | 8 | Rychlejší palba a běh | Upír |
-| Strážkyně | 10 | Silnější střely | Mráz |
-
-![Boj](fps.png)
-
-Po boji přistup k oltáři a pak projdi zelenou bránou. Každý běh nabídne pět náhodně seřazených relikvií navíc. Z osmi možných efektů tak můžeš zkombinovat šest. Rozštěp zdvojí střelu, Trn ji nechá proletět více cíli a Pekelná síra při každém zásahu popálí okolí.
-
-![Relikvie na oltáři](altar.png)
-
-**Ukládání** probíhá automaticky při vstupu do síně. Volba v pauze uloží stejný kontrolní bod. Pokračování zachová postavu, životy, pořadí odměn a vybavení ze začátku dané síně. Je k dispozici jedna místní pozice. Nový běh ji přepíše, smrt nebo výhra běh ukončí.
-
-- `godot --headless --script test_menu.gd` prověří postavy a nabídku.
-- `godot --headless --fixed-fps 60 fps.tscn -- --verify-save` projde hru a načte testovací pozici ve třetí síni.
-- `godot fps.tscn -- --demo` předvede automatický průchod bez přepsání hráčovy pozice.
-
-## Samostatná verze shora
-
-Otevři `forest.tscn` a stiskni **F6**. Další popis se týká této alternativní verze. Původní cvičná scéna `main.tscn` je zachovaná.
-
-![Souboj v kryptě](preview.png)
-
-## Cíl
-
-Najdi v 19 propojených místnostech Řezníka z hlubin a Matku moru. Poraz oba v libovolném pořadí. Červená X na mapě označují bossy, bílá tečka tebe a zlaté místnosti nesebranou kořist. Dveře se otevřou po vyčištění místnosti. Projdi přes zelenou šipku. Můžeš se vrátit pro předmět nebo krev.
-
-| Klávesa | Akce |
+| Depth | Guardians |
 | --- | --- |
-| WASD | Pohyb |
-| Levé tlačítko myši nebo šipky | Drž pro útok zvoleným směrem |
-| Mezerník při pohybu | Úskok s krátkou nezranitelností |
-| 1 | Kuše pro přesné zásahy na dálku |
-| 2 | Trombon se sedmi projektily na kratší vzdálenost |
-| 3 | Sekáč se širokým rozmachem a krátkým krytím |
-| Esc | Pauza a pokračování |
-| R | Okamžitý nový běh |
+| The Ossuary | The Butcher and Iron Headsman |
+| Cinderfall | Iron Headsman and The Harrow |
+| The Living Core | The Harrow and The Last Pulse |
 
-Předmět sebereš dotykem uprostřed místnosti. V každém běhu je 15 vylepšení a čtyři dávky krve. Sliz zpomalí nepřátele a Mráz zdvojnásobí další zásahy zpomalených cílů. Trn dovolí střele proletět třemi cíli a Žluč při každém zásahu zraní okolí. Ozvěna při úskoku vyšle kruh střel s aktivními efekty.
+![Cinderfall](depth2.png)
 
-## Ověření
+| Input | Action |
+| --- | --- |
+| WASD and mouse | Move and aim |
+| Left mouse button | Hold to fire |
+| Space while moving | Dash |
+| E | Pick up blood or a key, take a relic, pay an altar or descend |
+| M | Toggle the full map and pause combat |
+| Esc | Close map or open pause menu |
+| R after death or victory | Restart with the same vessel |
 
-V kořeni projektu spusť `godot --headless --script test_run.gd`. Automatický hráč bojuje na pevně vygenerované mapě. Mezi boji se přemístí na spouštěče předmětu a dveří. Test zkontroluje i pauzu, restart a porážku. Příkaz `godot forest.tscn -- --photo` uloží záběr z automaticky rozehraného souboje do `preview.png` a hru ukončí.
+## Vessels
 
-Modely, animace, prostředí i zvukové efekty vznikají v GDScriptu. Běh se při ukončení hry neukládá.
+| Vessel | Hearts | Trait | Starting relic |
+| --- | --- | --- | --- |
+| Penitent | 12 | Steady fire | Thorn |
+| Ravager | 8 | Fast movement and fire | Leech |
+| Warden | 10 | Heavy shots | Frost |
+
+## Exploring
+
+![Depth map](map.png)
+
+A cyan arrow marks your position and facing. Green rooms are clear, red crosses mark bosses, and gold diamonds mark unclaimed relics. You can leave a relic and come back. Loot only changes hands when you press **E**.
+
+| Room | Exchange |
+| --- | --- |
+| M · Blood Market | 3 blood for a relic |
+| S · Sacrifice | 2 hearts for a relic, leaving at least 1 heart |
+| V · Locked Vault | 1 key for a relic |
+| R · Rest Chamber | Recover up to 2 hearts on the first visit |
+
+![Blood and key pickups](loot.png)
+
+Split doubles shots, Thorn pierces, Brimstone burns nearby enemies, Bile poisons, Frost slows and amplifies follow-up hits, Echo repeats every third volley, Clot trades speed for damage, and Leech restores a heart every third kill. Each additional relic adds 12% of base damage. Duplicates count towards damage, with the unique effect applied once.
+
+## Save and resume
+
+One local checkpoint records the map, depth, inventory and health. Entering a room, clearing it and collecting loot after combat update the checkpoint. Saving during a fight resumes at room entry. Starting a new run overwrites the checkpoint. Death or victory ends that run. The old prototype's separate user directory is untouched.
+
+## Development
+
+Run from the project directory with Godot 4.8 on PATH.
+
+- `godot --headless --script test_rooms.gd` checks 100 layouts, manual pickups, costs and persistence.
+- `godot --headless --script test_menu.gd` checks vessel selection, pause and checkpoints.
+- `godot --headless --script test_campaign.gd` simulates a seeded campaign in an imported project using a test save.
+- `godot -- --demo` runs an autonomous live game without changing your save.
+- `godot --script gallery.gd` regenerates example screenshots from in-engine scenes, including staged loot and boss views.
+- `forest.tscn` is the earlier top-down prototype. Open that scene and press F6 to try it. The original exercise scene remains in `main.tscn`.
+
+![The Living Core](depth3.png)
