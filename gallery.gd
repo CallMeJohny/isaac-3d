@@ -17,6 +17,10 @@ func gallery():
 	game.set_physics_process(false)
 	game.photo = true
 	await shot("title")
+	if "--readme" in OS.get_cmdline_user_args():
+		await readme(game)
+		quit()
+		return
 	game.begin(0)
 	game.refresh()
 	await shot("fps")
@@ -33,7 +37,7 @@ func gallery():
 			await shot("altar")
 			break
 	game.spawn_loot(Vector3(-0.49,0,2.1),"Key",false)
-	game.spawn_loot(Vector3(0.51,0,2.1),"Blood",false)
+	game.spawn_loot(Vector3(0.51,0,2.1),"Coin",false)
 	game.cam.look_at(Vector3(0,0,2.1))
 	await shot("loot")
 	for layer in [2,3]:
@@ -48,3 +52,38 @@ func gallery():
 				await shot("depth"+str(layer))
 				break
 	quit()
+
+func preview(name):
+	await create_timer(0.18).timeout
+	await RenderingServer.frame_post_draw
+	var path = "res://docs/screenshots/"+name+".jpg"
+	assert(root.get_texture().get_image().save_jpg(path,0.92)==OK)
+
+func readme(game):
+	game.testing = true
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://docs/screenshots"))
+	game.menu.select(6)
+	await preview("vessels")
+	for row in [[8,"synapse",7],[9,"reflection",0],[8,"Resonance",6],[1,"Crossfire",4]]:
+		game.start_lab(row[2],row[0],row[1],[])
+		game.omens.curse = ""
+		if game.foes.size():
+			var e = game.foes[0]
+			e.node.position = Vector3.ZERO
+			e.node.rotation.y = 0
+			game.cam.position = Vector3(2.5,1.61,6.8)
+			game.cam.look_at(Vector3.UP*1.53)
+		elif row[1]=="Resonance":
+			var board = game.features.board
+			var seal = board.SITES[0]
+			game.cam.position = board.center(board.nodes[seal][0])+Vector3.UP*1.65
+			game.cam.look_at(board.center(seal)+Vector3.UP*0.9)
+		else:
+			game.cam.position = Vector3(0,5.25,7)
+			game.cam.look_at(Vector3.ZERO)
+		game.ledger.toast_time = 0
+		game.refresh()
+		await preview(row[1].to_lower())
+	for voice in game.score.players+game.score.voices:
+		voice.stop()
+	await create_timer(0.35).timeout

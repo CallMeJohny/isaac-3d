@@ -1,6 +1,8 @@
 extends Node3D
 
 # Batch the static scenery into one mesh per material.
+var surface: ShaderMaterial
+var has_glass := false
 var stone := SurfaceTool.new()
 var glow := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
@@ -147,7 +149,7 @@ func _pool(p: Vector3, size: float):
 		var v: Vector3 = p+a*size*rng.randf_range(.01,.48 if i<9 else 1.31)
 		_block(v+Vector3.UP*(.002+i*.00042),r*size,.005,r*size*.77,c.darkened(rng.randf()*.26),r*.33,rng.randf()*PI)
 
-func setup(index: int, obstacles: Array, ritual := true):
+func setup(index: int, obstacles: Array, ritual := true, clean_floor := false):
 	rng.seed = 7919*(index+1)
 	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -173,7 +175,7 @@ func setup(index: int, obstacles: Array, ritual := true):
 			var v: Vector3 = _rad(a)*2.78
 			var w := _rad(a+TAU*.4)*2.78
 			_block((v+w)*.5+Vector3.UP*(.006+i*.0004),v.distance_to(w),.003,.097,Color("791622"),.014,atan2(v.z-w.z,w.x-v.x))
-	for i in 13:
+	for i in (0 if clean_floor else 13):
 		var p := Vector3(rng.randf_range(-8.9,8.9),0,rng.randf_range(-5,5))
 		_pool(p,rng.randf_range(.5,1.61))
 		if i%2==0:
@@ -196,7 +198,7 @@ func setup(index: int, obstacles: Array, ritual := true):
 	_finish(self)
 	_lighting()
 
-func doors(dirs: Array, unlocked: bool):
+func doors(dirs: Array, unlocked: bool, icons := {}):
 	if gate_group:
 		gate_group.free()
 	gate_group = Node3D.new()
@@ -204,38 +206,17 @@ func doors(dirs: Array, unlocked: bool):
 	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for d in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
-		if not dirs.has(d):
-			_wall(d,0,3.1)
+		var world_dir:Vector3 = (transform.basis*d).normalized().round()
+		if not dirs.has(world_dir):
+			if not surface:
+				_wall(d,0,3.1)
+			# Fill the reserved doorway. A boss victory may replace this wall.
+			for j in 3:
+				for side in [-.5,.5]:
+					var p: Vector3 = d*(6.61 if d.z else 10.61)+d.cross(Vector3.UP)*side
+					_block(p+Vector3.UP*j,.995 if d.z else 1.1,.995,1.1 if d.z else .995,Color("332b35"))
 			continue
-		var t: Vector3 = d.cross(Vector3.UP)
-		var p: Vector3 = d*(6 if d.z else 10)
-		var c := Color("51ffcf") if unlocked else Color("ff422b")
-		for i in 6:
-			_block(p+d*(.22+i*.45)-Vector3.UP*(.2+i*.075),3 if d.z else .44,.2,.44 if d.z else 3,Color("423745").darkened(.14*i))
-		if not unlocked:
-			var h := .52 if d.z>0 else 1.64
-			for i in range(-4,5):
-				var v: Vector3 = p+t*.316*i+d*.29
-				_block(v,.115,h,.115,Color("70636a"))
-				_gem(v+Vector3.UP*h,.106,.24,Color("9d9297"),false)
-			for k in [.21,.8]:
-				_block(p+d*.29+Vector3.UP*h*k,3 if d.z else .16,.124,.16 if d.z else 3,Color("996342"))
-		for i in [-1,1]:
-			_gem(p+t*1.41*i+Vector3.UP*.34,.132,.32,c)
-		var v: Vector3 = p-d*.86+Vector3.UP*.038
-		if unlocked:
-			for i in 2:
-				var tip: Vector3 = v+d*(i*.45)
-				for k in [-1,1]:
-					var end: Vector3 = tip+t*.52*k-d*.32
-					_tri(glow,tip,end,tip-d*.18,c)
-					_tri(glow,tip-d*.18,end,end-d*.18,c)
-		else:
-			for i in [-1,1]:
-				var a: Vector3 = v+t*.24*i+d*.24
-				var b: Vector3 = v-t*.24*i-d*.24
-				_tri(glow,a,b,b+t*.13,c)
-				_tri(glow,a,b+t*.13,a+t*.13,c)
+		preload("door.gd").new().build(self,d,unlocked,icons.get(world_dir,"normal"))
 	_finish(gate_group, not dirs.is_empty())
 
 func _finish(parent: Node3D, lit_geometry := true):
@@ -249,7 +230,7 @@ func _finish(parent: Node3D, lit_geometry := true):
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if s==glow:
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		s.set_material(mat)
+		s.set_material(surface if surface and s==stone else mat)
 		var model := MeshInstance3D.new()
 		model.mesh = s.commit()
 		parent.add_child(model)

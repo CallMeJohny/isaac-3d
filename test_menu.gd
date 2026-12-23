@@ -8,13 +8,13 @@ func run():
 	await scene_changed
 	var game = current_scene
 	game.testing = true
-	game.save_path = "user://crypt-menu-test.save"
+	game.save_path = "res://.godot/crypt-menu-test.save"
 	assert(game.state=="menu")
 	for i in 3:
 		game.menu.select(i)
 		await process_frame
 		game.begin(i)
-		assert(game.state=="play" and game.hp==[12,8,10][i])
+		assert(game.state=="play" and game.hp==[10,7,9][i])
 		var key = InputEventKey.new()
 		key.pressed = true
 		key.keycode = KEY_ESCAPE

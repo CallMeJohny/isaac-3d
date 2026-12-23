@@ -290,6 +290,8 @@ class Anatomy extends MeshInstance3D:
 					indices.append_array([f-n,f,g-n,g-n,f,g])
 
 	func _ready() -> void:
+		if verts.is_empty():
+			return
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = verts

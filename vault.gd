@@ -10,6 +10,15 @@ const PALETTES := [
 ]
 
 static func build(arena: Node3D, index: int, layer: int = 1) -> Array:
+	if layer >= 4:
+		var layout = preload("res://interiors.gd").new().build(arena,posmod(index-1,6),layer)
+		if layer==4:
+			_chandelier(arena,Vector3(0,4.12,0),Color("ffbb65"),1.13)
+		if layer == 5:
+			for z in [-5.37,5.37]:
+				_arch(arena,Vector3(0,2.38,z),Vector3.RIGHT,1.63,1.15,.42,.46)
+		arena._finish(arena)
+		return layout
 	if layer >= 2:
 		return _depths(arena, posmod(index-1,6), layer == 3)
 	var id := posmod(index-1,6)
@@ -48,6 +57,8 @@ static func build(arena: Node3D, index: int, layer: int = 1) -> Array:
 		for z in [-3.9,0,3.9]:
 			var pos := Vector3(9.68*side,3.19,z)
 			_arch(arena,pos,Vector3.BACK,1.68,1.85,.3,.44)
+			if z==0:
+				continue # The central bay is reserved for the room gate.
 			for i in range(-2,3):
 				arena._block(pos+Vector3(0,-1.62,i*.48),.19,2.91-absf(i)*.45,.21,IRON)
 				arena._gem(pos+Vector3(0,1.29-absf(i)*.45,i*.48),.13,.37,gold)
@@ -55,7 +66,7 @@ static func build(arena: Node3D, index: int, layer: int = 1) -> Array:
 		_arch(arena,Vector3(xx,3.23,0),Vector3.BACK,2.56,2.02,.29,.4)
 		arena._chain(Vector3(xx,4.13,-2.61),Vector3.BACK*5.22,29)
 		if id in [1,3,5]:
-			for z in [-3.95,0,3.95]:
+			for z in [-3.95,3.95]:
 				_cage(arena,Vector3(side*7.95,2.46+.14*absf(z),z),ruby,gold)
 		elif side==1:
 			for z in [-3.8,0,3.8]:
@@ -345,3 +356,58 @@ static func _depths(a,id: int,heart: bool) -> Array:
 	beat.tween_interval(.19)
 	return pillars
 
+
+
+static func barriers(arena, index: int, layer: int, variant: int) -> Array:
+	var result := []
+	arena.stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	arena.glow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var picks := [Vector2(3.75,4.16),Vector2(-8.14,-3.89),Vector2(-3.75,4.16),Vector2(8.14,-3.89),Vector2(-3.75,-4.16),Vector2(8.14,3.89),Vector2(3.75,-4.16),Vector2(-8.14,3.89)]
+	var n := posmod(index*3+variant+layer,8)
+	for i in 2+posmod(variant+index,4):
+		var spot: Vector2 = picks[(n+i)%8]
+		var p := Vector3(spot.x,0,spot.y)
+		var h := .81+.22*posmod(n+i,4)
+		var wood := Color("75452c")
+		if layer==3:
+			for k in 6:
+				var ray: Vector3 = arena._rad(k*TAU/6)
+				var v := p+ray*.39
+				_tube(arena,[v,v+Vector3.UP*h*.48,p+ray*.19+Vector3.UP*h*.88,p+Vector3.UP*h],[.284,.345,.216,.043],Color("992538").darkened((k%2)*.34))
+				_artery(arena,[v+ray*.28,v+ray*.33+Vector3.UP*h*.45,p+ray*.36+Vector3.UP*h*.86],.055,ray)
+		elif layer==2:
+			for k in 6:
+				var ray: Vector3 = arena._rad(k*TAU/6)
+				var v := p+ray*.394
+				_tube(arena,[v,v+Vector3.UP*h*.46,v+Vector3.UP*h*(.91-.17*(k%3))],[.28,.25,.02],Color("53334c"),false,5)
+			_tube(arena,[p,p+Vector3.UP*h*.69,p+Vector3.UP*h],[.422,.286,.018],Color("ff6c14"),true,6)
+		elif layer==4 and i%2==0:
+			arena._block(p,1.11,h-.12,.932,wood)
+			arena._block(p+Vector3.UP*(h-.12),1.25,.12,1,wood.lightened(.11))
+			for j in 3:
+				for side in [-1,1]:
+					var v := p+Vector3(0,j*(h-.12)/3+.045,.479*side)
+					arena._block(v,1,(h-.12)/3-.06,.06,wood.darkened(.22))
+					arena._block(v+Vector3(0,.085,.062*side),.133,.06,.085,GILT)
+		elif layer==4 or (layer==5 and i%2==1):
+			arena._block(p,1.08,h,1.08,wood.darkened(.33))
+			for k in range(-2,3):
+				for side in [-1,1]:
+					arena._block(p+Vector3(.208*k,0,.54*side),.194,h,.065,wood)
+					arena._block(p+Vector3(.54*side,0,.208*k),.065,h,.194,wood)
+			for y in [.08,h-.176]:
+				arena._block(p+Vector3.UP*y,1.17,.094,1.17,IRON)
+		else:
+			var rows := ceili(h/.38)
+			for j in rows:
+				for side in [-1,1]:
+					var offset := Vector3(.303*side,j*h/rows,0)
+					var angle := j*PI*.5
+					arena._block(p+offset.rotated(Vector3.UP,angle),.59,h/rows-.012,1.12,ASH.darkened(.114*(j%3)),.078,angle)
+		result.append(Vector3(p.x,h,p.z))
+	# Jumpable cover keeps its gameplay height, independent of vault height.
+	var cover := Node3D.new()
+	arena.add_child(cover)
+	cover.scale.y = 1.0/arena.scale.y
+	arena._finish(cover,layer==2 or layer==3)
+	return result

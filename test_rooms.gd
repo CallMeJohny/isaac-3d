@@ -1,17 +1,45 @@
 extends SceneTree
 
 const Plan = preload("layout.gd")
+var game
+
 func _initialize():
 	run.call_deferred()
 
+func capture(title):
+	if "--capture" not in OS.get_cmdline_user_args():
+		return
+	game.refresh()
+	await create_timer(0.35).timeout
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://.godot/"+title+".png")
+
+func enter(mode):
+	for p in game.dungeon:
+		if game.dungeon[p].mode==mode:
+			game.here = p
+			game.room = game.dungeon[p].type
+			game.chamber()
+			return game.dungeon[p]
+
+func press(key):
+	var event = InputEventKey.new()
+	event.pressed = true
+	event.physical_keycode = key
+	game._input(event)
+
 func run():
-	seed(176)
 	change_scene_to_file("res://fps.tscn")
 	await scene_changed
-	var game = current_scene
+	game = current_scene
 	game.set_physics_process(false)
 	game.testing = true
 	game.save_path = "res://.godot/room-test.save"
+	seed(176)
+	var old_plan = {Vector2i.ZERO:{mode="Blood Market",gift="Fang",drops=[[Vector3.ZERO,"Blood"]]}}
+	Plan.upgrade(old_plan,["Fang","Echo","Mint"],[])
+	var converted = old_plan[Vector2i.ZERO]
+	assert(converted.mode=="Shop" and converted.stock.size()==3 and converted.drops[0][1]=="Coin")
 	for iteration in 100:
 		var plan = Plan.generate(game.GIFTS_FPS.keys())
 		var reached = [Vector2i.ZERO]
@@ -23,49 +51,124 @@ func run():
 					reached.append(p)
 			i += 1
 		assert(reached.size()==14)
-		assert(plan.values().filter(func(c):return c.gift!="").size() in [4,5])
-		for mode in ["Sacrifice","Locked Vault","Blood Market","Rest Chamber"]:
+		var variants = []
+		for p in plan:
+			if plan[p].type==6 or Plan.needs_key(plan[p]):
+				assert(Plan.dead_end(plan.keys(),p))
+			if plan[p].has("trial"):
+				variants.append(plan[p].trial)
+		variants.sort()
+		assert(variants==range(7))
+		for mode in ["Sacrifice","Locked Vault","Shop","Rest Chamber","Gold Room"]:
 			assert(plan.values().filter(func(c):return c.mode==mode).size()==1)
+		var store = plan.values().filter(func(c):return c.mode=="Shop")[0]
+		assert(store.stock.size()==3 and store.stock[1].title in Plan.ACTIVE)
 	game.begin(1)
-	var e = InputEventKey.new()
-	e.pressed = true
-	e.physical_keycode = KEY_E
-	for kind in ["Key","Blood"]:
-		game.spawn_loot(Vector3.ZERO,kind)
-		game.requested = false
-		game.interact(Vector3.ZERO)
-		assert(game.loot_nodes.size()==1)
-		game._input(e)
-		game.interact(Vector3.ZERO)
-		assert(game.loot_nodes.is_empty())
-	assert(game.keys==1 and game.blood==1)
-	for p in game.dungeon:
-		var c = game.dungeon[p]
-		if c.mode not in ["Sacrifice","Locked Vault","Blood Market"]:
-			continue
-		game.here = p
-		game.room = c.type
-		game.chamber()
+	for i in 3:
+		game.spawn_loot(Vector3(i-1,0,1.8),["Coin","Heart","Key"][i])
+	await capture("pickups")
+	game.interact(Vector3(0,0,1.8))
+	assert(game.keys==1 and game.coins==1 and game.loot_nodes.size()==1)
+	game.hp -= 1
+	game.interact(Vector3(0,0,1.8))
+	assert(game.loot_nodes.is_empty() and game.hp==game.cap)
+	for mode in ["Gold Room","Sacrifice","Locked Vault"]:
+		var c = enter(mode)
+		assert(game.foes.is_empty() and game.unlocked)
+		await capture(mode)
 		game.hp = 2
+		game.cap = 2
 		game.keys = 0
-		game.blood = 0
-		game._input(e)
-		game.interact(c.altar)
-		assert(c.gift!="")
+		if mode!="Gold Room":
+			press(KEY_E)
+			game.interact(c.altar)
+			assert(c.gift!="")
 		game.hp = 5
-		game.blood = 3
+		game.cap = 7
 		game.keys = 1
 		game.requested = false
+		var reward = c.gift
 		game.interact(c.altar)
 		assert(c.gift!="")
-		game._input(e)
+		press(KEY_E)
 		game.interact(c.altar)
 		assert(c.gift=="")
-		assert(game.hp==(3 if c.mode=="Sacrifice" else 5))
-		assert(game.keys==(0 if c.mode=="Locked Vault" else 1))
-		assert(game.blood==(0 if c.mode=="Blood Market" else 3))
+		assert(game.cap==(5 if mode=="Sacrifice" else 7)+{"Leadheart":2,"Second Heart":3}.get(reward,0))
+		assert(game.hp==5+{"Leadheart":2,"Second Heart":3,"Blood Pact":-1}.get(reward,0))
+		assert(game.keys==(0 if mode=="Locked Vault" else 1)+(2 if reward=="Gilded Key" else 0))
 		game.resume_save()
-		assert(game.dungeon[p].gift=="" and game.relic==null)
+		assert(game.dungeon[game.here].gift=="" and game.relic==null)
 		await process_frame
-	print("100 maps, key, blood, E-only collection, three trades and re-entry OK")
+	var shop = enter("Shop")
+	game.receive("Sun Dial")
+	game.recharge = 1
+	shop.stock[1].title = "Storm Bell"
+	assert(game.foes.is_empty() and game.stalls.size()==3)
+	game.cam.position = Vector3(0,1.55,5.25)
+	game.cam.look_at(Vector3(0,1.85,0))
+	await capture("shop")
+	game.coins = 0
+	press(KEY_E)
+	game.interact(shop.stock[1].pos)
+	assert(game.stalls.size()==3)
+	game.coins = 20
+	var before = game.shop_cost(1)
+	var title = shop.stock[1].title
+	press(KEY_E)
+	game.interact(shop.stock[1].pos)
+	assert(game.coins==20-before and game.selected==title)
+	game.resume_save()
+	assert(game.stalls.size()==3 and game.selected==title and game.shop_cost(1)==0)
+	assert(game.dungeon[game.here].stock[1].title=="Sun Dial")
+	press(KEY_E)
+	game.interact(Vector3.ZERO)
+	assert(game.selected=="Sun Dial" and game.recharge==1 and game.coins==20-before)
+	assert("Storm Bell" not in game.items)
+	for i in [0,2]:
+		press(KEY_E)
+		game.interact(shop.stock[i].pos)
+	assert(game.stalls.has(1))
+	var d = game.exits[0]
+	game.cam.position = d*(game.bounds-Vector3(5,0,5))+Vector3.UP*1.52
+	game.cam.look_at(d*game.bounds+Vector3.UP*1.52)
+	await capture("passage")
+	game.here = game.dungeon.keys().filter(func(p):return game.dungeon[p].get("trial",-1)==0)[0]
+	game.room = 1
+	game.chamber()
+	for active in Plan.ACTIVE:
+		game.receive(active)
+		assert(game.items.filter(func(k):return k in Plan.ACTIVE).size()==1)
+		game.hp = 2
+		var target = game.foes.filter(func(e): return e.vulnerable)[0]
+		var life = target.hp
+		press(KEY_Q)
+		assert(game.recharge==Plan.ACTIVE[active])
+		match active:
+			"Sun Dial": assert(game.sun_time==4)
+			"Storm Bell": assert(target.hp<life)
+			"Mercy Urn": assert(game.hp==4)
+		press(KEY_Q)
+		assert(game.hp<=4)
+	var last = game.selected
+	press(KEY_R)
+	assert(game.selected==last)
+	for f in game.foes:
+		f.hp=0
+	game._physics_process(1.0/60)
+	game.resume_save()
+	assert(game.recharge==Plan.ACTIVE[last]-1)
+	for passive in ["Rose Quartz","Mint","Aftershock"]:
+		if passive not in game.items:
+			game.receive(passive)
+	game.hp = 1
+	game.spawn_loot(Vector3.ZERO,"Heart")
+	press(KEY_E)
+	game.interact(Vector3.ZERO)
+	assert(game.hp==3)
+	var balance = game.coins
+	game.selected = "Mercy Urn"
+	game.recharge = 0
+	press(KEY_Q)
+	assert(game.coins==balance+2 and game.hp==5)
+	print("PASS: 100 layouts, pickups, safe rooms, shop, Q, R, recharge and saves")
 	quit()

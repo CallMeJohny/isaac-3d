@@ -9,8 +9,17 @@ static func build(parent:Node3D,kind:String) -> Node3D:
 	root.set_meta("kind",kind)
 	if kind == "Key":
 		_key(root)
-	elif kind == "Blood":
-		_pool(root)
+	elif kind in ["Coin","Heart"]:
+		var drop := Pickup.new()
+		root.add_child(drop)
+		drop.position.y = 1.18
+		drop.heart = kind=="Heart"
+		if drop.heart:
+			_heart(drop)
+		else:
+			coin(drop)
+			_glint(drop,Vector3(0.13,0.18,0.057),"fff3ae",0.48)
+			_glint(drop,Vector3(-0.2,0.095,-0.057),"ffdf8c",0.86)
 	return root
 
 static func _glint(root:Node3D, pos:Vector3, tint:String, delay:float) -> void:
@@ -60,45 +69,73 @@ static func _key(root:Node3D) -> void:
 	_glint(p,Vector3(-0.49,0.066,0.176),"fff7bb",0.3)
 	_glint(p,Vector3(0.47,0.056,0),"fff8cd",1.3)
 
-static func _pool(root:Node3D) -> void:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9411
-	_drop(surface,Vector3.ZERO,0.62,0.49,0.05,88)
-	for i in 27:
-		var a := rng.randf()*TAU
-		var r := rng.randf_range(0.027,0.099)
-		var center := Vector3(cos(a),0,0.82*sin(a))*rng.randf_range(0.58,1.02)
-		_drop(surface,center,r,r*0.8,r*0.18,13)
-	var mesh := MeshInstance3D.new()
-	root.add_child(mesh)
-	mesh.mesh = surface.commit()
+class Pickup extends Node3D:
+	var heart := false
+	var age := 0.0
+	func _process(delta:float) -> void:
+		age += delta
+		if age<0.39:
+			position.y = 1.18-5.8*age*age
+		elif age<0.97:
+			var u := (age-0.39)/0.58
+			position.y = 0.298+0.28*u+1.26*u*(1-u)
+			var stretch := 0.28*exp(-14*u)
+			scale = Vector3(1+stretch,1-stretch,1+stretch)
+		else:
+			position.y = 0.578+0.067*sin(3.1*(age-0.97))
+		if heart:
+			var cam := get_viewport().get_camera_3d()
+			if cam:
+				var offset := cam.global_position-global_position
+				rotation.y = atan2(offset.x,offset.z)+0.28*sin(age*2.7)
+		else:
+			rotation.y = age*1.85
+
+# The same stamped coin appears in the world and under the shop description.
+static func coin(parent:Node3D) -> void:
+	var disk := CylinderMesh.new()
+	disk.top_radius = 1
+	disk.bottom_radius = 1
+	disk.radial_segments = 24
+	for layer in [[0.26,0.044,"ffbe30",0.60],[0.216,0.048,"a9510d",0.22],[0.184,0.052,"ffb322",0.54]]:
+		var face := M.part(parent,layer[2],0,0,0,layer[0],layer[1],layer[0],layer[3])
+		face.mesh = disk
+		face.rotation.x = PI/2
+	for side in [-1,1]:
+		M.box(parent,"8f4506",0,0,side*0.055,0.061,0.229,0.009)
+		M.box(parent,"ffec9a",0.018,0,side*0.062,0.039,0.194,0.009,0.86)
+		M.part(parent,"ffef99",-0.143,0.187,side*0.045,0.078,0.019,0.006,0.94).rotation.z = 0.63
+
+static func _heart(drop:Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Sweep a valentine outline around two rounded faces.
+	const N := 48
+	for i in 17:
+		var latitude := PI*(i/16.0-0.5)
+		for j in N:
+			var a := TAU*j/N
+			var x := 16.0*pow(sin(a),3)
+			var y := 13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)+2.5
+			st.set_color(Color("a20226").lerp(Color("ff3650"),smoothstep(-12,10,y)))
+			st.add_vertex(Vector3(x*0.021*cos(latitude),y*0.021*cos(latitude),0.17*sin(latitude)))
+			if i:
+				var u := (i-1)*N+j
+				var w := (i-1)*N+(j+1)%N
+				for idx in [u,w,w+N,u,w+N,u+N]:
+					st.add_index(idx)
+	st.generate_normals()
+	var ruby := MeshInstance3D.new()
+	ruby.mesh = st.commit()
+	drop.add_child(ruby)
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.119
-	mat.metallic_specular = 0.82
+	mat.roughness = 0.17
 	mat.emission_enabled = true
-	mat.emission = Color("7a0214")
-	mat.emission_energy_multiplier = 0.63
-	mesh.material_override = mat
-	_glint(root,Vector3(-0.29,0.071,0.065),"ff9382",0.14)
-	_glint(root,Vector3(0.26,0.072,-0.19),"ff9d87",1.18)
-
-static func _drop(st:SurfaceTool, center:Vector3, rx:float, rz:float, h:float, steps:int) -> void:
-	var points := []
-	for i in steps:
-		var a := TAU*i/steps
-		var radial := 1.0+0.12*sin(5*a)+0.085*cos(7*a)+0.065*sin(11*a)+0.036*cos(19*a)
-		points.append(Vector3(rx*cos(a),0,rz*sin(a))*radial)
-	var widths := [0.0,0.69,0.935,1.0]
-	var elevations := [1.0,0.91,0.62,0.0]
-	var colors := [Color("720317"),Color("ad0116"),Color("dc091c"),Color("580310")]
-	for i in steps:
-		for j in 3:
-			for idx in ([0,1,2] if j==0 else [0,1,2,0,2,3]):
-				var k := j+int(idx==1 or idx==2)
-				var radial:Vector3 = points[(i+int(idx==2 or idx==3))%steps]
-				st.set_color(colors[k])
-				st.set_normal((Vector3.UP+radial.normalized()*[0.0,0.06,0.23,1.1][k]).normalized())
-				st.add_vertex(center+radial*widths[k]+Vector3.UP*(0.019+h*elevations[k]))
+	mat.emission = Color("ef002d")
+	mat.emission_energy_multiplier = 0.51
+	mat.rim_enabled = true
+	mat.rim = 0.9
+	ruby.material_override = mat
+	M.part(drop,"ffdfd3",-0.18,0.19,0.113,0.031,0.061,0.019,1.3).rotation.z = -0.61
+	_glint(drop,Vector3(-0.21,0.17,0.14),"fff1e0",0.67)

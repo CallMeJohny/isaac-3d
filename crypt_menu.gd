@@ -1,9 +1,10 @@
 extends CanvasLayer
 
 const M = preload("models.gd")
-const NAMES = ["Penitent","Ravager","Warden"]
-const TRAITS = ["12 hearts   •   Steady fire   •   Starts with Thorn","8 hearts   •   Swift movement and fire   •   Starts with Leech","10 hearts   •   Heavy shots   •   Starts with Frost"]
-const ACCENT = ["e2af6d","ee4b3b","81dbff"]
+const V = preload("vessels.gd")
+const NAMES = V.NAMES
+const ACCENT = V.COLORS
+const TYPE = preload("marrow_incised.ttf")
 var game
 var panel := Control.new()
 var figure:Node3D
@@ -15,13 +16,16 @@ const GOLD = Color("dead72")
 func _ready():
 	game = get_parent()
 	layer = 20
+	panel.theme = Theme.new()
+	panel.theme.default_font = TYPE
 	add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 func _process(dt):
 	time += dt
 	if is_instance_valid(figure):
-		figure.rotation.y = -0.46+sin(time*0.9)*0.18
+		figure.rotation.y = -0.44+sin(time*0.9)*0.15
+		figure.position.y = 0.22+0.042*sin(time*1.7)
 
 func text_at(s,x,y,size,color=IVORY):
 	var l = Label.new()
@@ -50,16 +54,24 @@ func button(s,x,y,w,action,red=false):
 			style.bg_color = Color.TRANSPARENT
 		style.border_color = GOLD if k!="disabled" else Color("423035")
 		style.set_border_width_all(1)
+		style.border_width_left = 5 if red else 2
+		style.set_corner_radius_all(3)
+		if k=="normal":
+			style.shadow_size = 5
+			style.shadow_color = Color("05030690")
 		b.add_theme_stylebox_override(k,style)
+	b.add_theme_color_override("font_disabled_color",Color("967878"))
 	b.pressed.connect(action)
 	panel.add_child(b)
 	return b
 
 func backdrop():
 	for n in panel.get_children():
+		n.hide()
 		n.queue_free()
 	visible = true
 	game.ui.visible = false
+	game.map_ui.visible = false
 	game.eye_ui.visible = false
 	if is_instance_valid(game.gun):
 		game.gun.visible = false
@@ -73,27 +85,24 @@ func backdrop():
 	bg.size = Vector2(1280,720)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bg)
+	if game.state in ["end","lab_setup"]:
+		return
 	text_at("M   A   R   R   O   W   W   A   K   E" if game.state!="menu" else "B   E   N   E   A   T   H       T   H   E       S   K   I   N",80,66,16,GOLD)
 
 func portrait(i):
 	if is_instance_valid(figure):
 		figure.free()
-	figure = M.build("hero")
+	figure = V.portrait(i)
 	game.arena.add_child(figure)
-	figure.position = Vector3(1.63,0,0.3)
-	figure.scale = Vector3.ONE*2.0
-	var body = figure.get_child(0)
-	for n in body.get_children():
-		if n.position.y>1:
-			n.rotation.x = 0.01
+	figure.position = Vector3(1.75,0.22,0.15)
+	figure.scale = Vector3.ONE*1.92
 	var c = ACCENT[i]
-	for side in [-1,1]:
-		if i==1:
-			M.part(body,c,side*0.38,1.51,0,0.12,0.33,0.11,0.24,true).rotation.z = -side*0.55
-		elif i==2:
-			for j in 4:
-				M.part(body,c,side*(0.39+j*0.068),0.72+j*0.07,0.08,0.055,0.22,0.08,0.42,true).rotation.z = -side*0.63
-		M.box(body,c,side*0.28,0.49,0.33,0.044,0.42,0.05,0.4).rotation.z = -side*0.28
+	var rim = OmniLight3D.new()
+	figure.add_child(rim)
+	rim.position = Vector3(-0.74,1.44,-0.27)
+	rim.light_color = Color(c)
+	rim.light_energy = 3
+	rim.omni_range = 2.45
 	var ring = MeshInstance3D.new()
 	var halo = TorusMesh.new()
 	halo.inner_radius = 0.744
@@ -105,10 +114,10 @@ func portrait(i):
 	ring.material_override = mat
 	figure.add_child(ring)
 	ring.rotation.x = PI/2
-	ring.position = Vector3(0,1.06,-0.36)
+	ring.position = Vector3(0,1.01,-0.36)
 	for j in 24:
 		var a = TAU*j/24
-		M.box(figure,c,sin(a)*0.78,1.06+cos(a)*0.78,-0.36,0.018,0.07 if j%3 else 0.18,0.022,0.6).rotation.z = -a
+		M.box(figure,c,sin(a)*0.78,1.01+cos(a)*0.78,-0.36,0.018,0.07 if j%3 else 0.18,0.022,0.6).rotation.z = -a
 
 func home():
 	game.state = "menu"
@@ -117,37 +126,220 @@ func home():
 	game.cam.rotation = Vector3.ZERO
 	game.cam.fov = 58
 	portrait(chosen)
-	text_at("MARROWWAKE",74,186,73)
-	text_at("Three depths. Six seals. One pulse.",82,315,19,GOLD)
-	button("New run",80,386,360,select.bind(0),true)
+	text_at("MARROWWAKE",75,179,76)
+	text_at("Nine depths. One pulse. Find your way back.",82,292,19,GOLD)
+	button("New run",80,360,360,select.bind(0),true)
 	var saved = game.read_save()
 	var caption = "Continue"
 	if saved.size():
 		caption += "   ·   "+NAMES[saved.role]+"   /   "+"Depth "+str(saved.get("depth",1))
-	button(caption,80,450,360,game.resume_save).disabled = saved.is_empty()
-	button("Quit",80,514,360,get_tree().quit)
-	text_at("WASD   Move     /     LMB   Fire     /     Space   Dash     /     E   Interact     /     M   Map     /     Esc   Pause",82,653,15,GOLD)
+	button(caption,80,422,360,game.resume_save).disabled = saved.is_empty()
+	button("Records",80,484,120,game.ledger.toggle)
+	button("Audio",210,484,104,open_audio)
+	button("Quit",324,484,116,get_tree().quit)
+	button("Developer lab    /    F9",80,546,360,open_lab)
+	text_at("WASD   Move     LMB   Fire     RMB   Skill     Space   Jump     E   Take     Q   Relic     F   Pocket     M   Map     Tab   Records     I   Stats",80,655,15,GOLD)
 
 func select(i):
+	game.state = "select"
 	chosen = i
 	backdrop()
 	portrait(i)
-	text_at("Choose a vessel",78,124,48)
-	for j in 3:
-		button(NAMES[j],80,226+j*63,340,select.bind(j),j==i)
-	text_at(TRAITS[i],80,434,18,Color(ACCENT[i]))
-	text_at("Starting a run replaces your current save." if game.read_save().size() else "Progress saves when you enter or clear a room.",80,479,16,GOLD)
-	button("Descend",80,550,340,game.begin.bind(i),true)
-	button("Back",434,550,125,home)
+	text_at("Choose a vessel",78,115,44)
+	for j in NAMES.size():
+		var locked = not game.ledger.available(NAMES[j])
+		var tile = button(NAMES[j]+("   /   Locked" if locked else ""),80+j%3*218,197+floori(j/3.0)*62,209,select.bind(j),j==i)
+		tile.add_theme_font_size_override("font_size",16)
+		if locked:
+			tile.tooltip_text = game.ledger.requirement(NAMES[j])
+	text_at("%d hearts    /    %s    /    %.1f volleys per second"%[V.HP[i],V.START[i],1.0/V.DELAY[i]],80,399,18,Color(ACCENT[i]))
+	text_at("RMB    "+V.SKILL[i]+"    /    "+str(V.REST[i])+"s",80,436,19)
+	text_at(V.HELP[i],80,466,16)
+	var ready_to_play = game.ledger.available(NAMES[i])
+	var note = "Starting a run replaces your current save." if game.read_save().size() else "Progress saves when you enter or clear a room."
+	if not ready_to_play:
+		note = game.ledger.requirement(NAMES[i])
+	text_at(note,80,513,17,GOLD)
+	button("Descend" if ready_to_play else "Locked",80,565,340,game.start_story.bind(i),true).disabled = not ready_to_play
+	button("Back",434,565,125,home)
 
 func overlay(title,paused):
+	if not paused:
+		results(title)
+		return
 	backdrop()
 	text_at(title,78,149,50)
-	text_at(NAMES[game.role]+"    /    E interact    /    M map",80,229,22,GOLD)
-	if paused:
-		button("Resume",80,321,360,game.unpause,true)
-		button("Save and return to menu",80,386,360,game.leave)
-		text_at("Resume from your last room checkpoint.",80,460,17,GOLD)
+	text_at(NAMES[game.role]+"    /    "+("Developer lab" if game.lab else "Depth "+str(game.depth)),80,229,22,GOLD)
+	button("Resume",80,291,360,game.unpause,true)
+	button("Return to lab" if game.lab else "Save and return to menu",80,353,360,open_lab if game.lab else game.leave)
+	button("Detailed stats   /   "+("On" if game.ledger.record.details else "Off"),80,415,360,toggle_details)
+	button("Records",80,477,170,game.ledger.toggle)
+	button("Audio",260,477,180,open_audio)
+	if game.lab:
+		button("Main menu",80,539,360,game.leave)
 	else:
-		button("New run",80,321,360,game.restart,true)
-		button("Main menu",80,386,360,game.leave)
+		text_at("Resume from your last room checkpoint.",80,550,16,GOLD)
+
+func toggle_details():
+	game.toggle_stats()
+	overlay("Paused",true)
+
+func results(title):
+	backdrop()
+	var shade = ColorRect.new()
+	shade.size = Vector2(1280,720)
+	shade.color = Color("120913d9")
+	panel.add_child(shade)
+	text_at("DEVELOPER LAB" if game.lab else "MARROWWAKE    /    RUN RECORD",79,58,18,GOLD)
+	var heading = "TEST CLEAR" if game.lab and game.lab_enemy!="" else "VICTORY"
+	text_at(heading if game.hp>0 else "DEFEAT",76,121,67,IVORY if game.hp>0 else Color("ff7770"))
+	text_at(title.trim_prefix("Test clear   /   ")+"    /    "+NAMES[game.role],80,219,21,GOLD)
+	var lines = ["Time    %02d:%02d"%[int(game.elapsed/60),int(game.elapsed)%60],
+		"Depth    %d    /    %s"%[game.depth,game.DEPTHS[game.depth-1]],"Kills    %d"%game.kills,
+		"Damage dealt    %.1f"%game.dealt,"Damage taken    %d"%game.taken,"Experience    %d"%game.xp]
+	for j in lines.size():
+		text_at(lines[j],80,286+40*j,20)
+	text_at("Items collected    /    %d"%game.history.size(),621,127,24,GOLD)
+	var scroll = ScrollContainer.new()
+	scroll.position = Vector2(620,190)
+	scroll.size = Vector2(587,375)
+	panel.add_child(scroll)
+	var grid = GridContainer.new()
+	grid.columns = 2
+	scroll.add_child(grid)
+	var counts = {}
+	for title_key in game.history:
+		counts[title_key] = counts.get(title_key,0)+1
+	for key in counts:
+		var row = HBoxContainer.new()
+		row.custom_minimum_size = Vector2(269,40)
+		var art = TextureRect.new()
+		art.texture = game.ledger.thumbnail(key)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.custom_minimum_size = Vector2(36,36)
+		row.add_child(art)
+		var line = Label.new()
+		line.add_theme_font_size_override("font_size",16)
+		line.text = key+("   x%d"%counts[key] if counts[key]>1 else "")
+		line.add_theme_color_override("font_color",IVORY if key in game.items else GOLD)
+		row.add_child(line)
+		grid.add_child(row)
+	button("Retry   /   R",80,594,270,game.restart,true)
+	button("Lab" if game.lab else "Main menu",366,594,215,open_lab if game.lab else game.leave)
+	button("Records",597,594,190,game.ledger.toggle)
+
+var lab_depth = 1
+var lab_role = 0
+var lab_enemy = 0
+var lab_items := []
+
+func picker(options,index,x,action):
+	var opt = OptionButton.new()
+	for option in options:
+		opt.add_item(option)
+	opt.selected = index
+	opt.position = Vector2(x,139)
+	opt.size = Vector2(343,45)
+	opt.item_selected.connect(action)
+	panel.add_child(opt)
+
+func lab_marker(checked:bool):
+	var icon = Image.create(16,16,false,Image.FORMAT_RGBA8)
+	icon.fill(GOLD if checked else Color("ad8b70"))
+	icon.fill_rect(Rect2i(1,1,14,14),Color("342332"))
+	if checked:
+		for i in 5:
+			icon.fill_rect(Rect2i(3+i,7-i,10-2*i,2+2*i),IVORY)
+	return ImageTexture.create_from_image(icon)
+
+func open_lab():
+	game.state = "lab_setup"
+	backdrop()
+	var bg = ColorRect.new()
+	bg.color = Color("100a12f8")
+	bg.size = Vector2(1280,720)
+	panel.add_child(bg)
+	text_at("Developer lab",78,36,39)
+	text_at("No checkpoint or Records writes. Choose one active relic and any passives.",80,95,16,GOLD)
+	picker(game.DEPTHS,lab_depth-1,80,func(j):lab_depth=j+1)
+	picker(NAMES,lab_role,460,func(j):lab_role=j)
+	picker(["Full floor"]+lab_options().slice(1).map(func(t):return game.ledger.Catalog.title(t) if t in game.ledger.beasts else t),lab_enemy,840,func(j):lab_enemy=j)
+	var boxes = {}
+	var on_icon = lab_marker(true)
+	var off_icon = lab_marker(false)
+	var idx = 0
+	for key in game.GIFTS_FPS:
+		var box = CheckBox.new()
+		box.add_theme_icon_override("checked",on_icon)
+		box.add_theme_icon_override("unchecked",off_icon)
+		box.text = key
+		box.tooltip_text = game.GIFTS_FPS[key]
+		box.button_pressed = key in lab_items
+		box.position = Vector2(76+idx%6*192,204+floori(idx/6.0)*32)
+		box.add_theme_font_size_override("font_size",15)
+		box.add_theme_color_override("font_pressed_color",GOLD)
+		box.toggled.connect(lab_pick.bind(key,boxes))
+		boxes[key] = box
+		panel.add_child(box)
+		idx+=1
+	button("Start test",80,611,315,run_lab,true)
+	button("Clear relics",415,611,218,clear_lab)
+	button("Main menu",653,611,225,game.leave)
+
+func clear_lab():
+	lab_items.clear()
+	open_lab()
+
+func lab_pick(on,key,boxes):
+	if on:
+		if key in game.Plan.ACTIVE:
+			for old in game.Plan.ACTIVE:
+				if old!=key:
+					boxes[old].button_pressed = false
+		lab_items.append(key)
+	else:
+		lab_items.erase(key)
+
+func lab_options():
+	return [""]+preload("switchboard.gd").TITLES+["Locked Vault"]+game.ledger.beasts
+
+func run_lab():
+	var tests = lab_options()
+	game.start_lab(lab_role,lab_depth,tests[lab_enemy],lab_items.duplicate())
+
+var audio_origin := ""
+
+func open_audio():
+	audio_origin = game.state
+	game.state = "audio"
+	backdrop()
+	text_at("Audio",78,124,48)
+	var row := 0
+	for bus in game.score.levels:
+		var y := 238+row*83
+		text_at(bus,80,y,22)
+		var slider := HSlider.new()
+		slider.position = Vector2(206,y)
+		slider.size = Vector2(345,32)
+		slider.step = 1
+		slider.value = game.score.levels[bus]
+		panel.add_child(slider)
+		var value = text_at(str(int(slider.value))+"%",575,y,22,GOLD)
+		slider.value_changed.connect(change_level.bind(bus,value))
+		if row==0:
+			slider.grab_focus()
+		row += 1
+	button("Back",80,533,205,close_audio,true)
+	button("Test SFX",305,533,205,game.score.effect.bind("item"))
+
+func change_level(percent,bus,label):
+	game.score.set_volume(bus,int(percent))
+	label.text = str(int(percent))+"%"
+
+func close_audio():
+	if audio_origin=="pause":
+		game.state = "pause"
+		overlay("Paused",true)
+	else:
+		home()

@@ -39,6 +39,9 @@ static func debris(arena,part_node,origin:Vector3):
 	t.parallel().tween_property(part_node,"rotation",Vector3(PI*0.48,randf()*TAU,0),0.4)
 	t.tween_property(part_node,"position",dest,0.29).set_trans(Tween.TRANS_QUAD)
 
+	t.tween_property(part_node,"scale",Vector3.ZERO,0.6)
+	t.tween_callback(part_node.queue_free)
+
 static func wound(arena,e,dead):
 	var body = e.node.get_child(0)
 	if e.k in ["moth","wasp"]:
@@ -213,3 +216,15 @@ static func mutate(vessel,item):
 			else:
 				M.part(vessel,"ff760b",p.x,p.y+0.019,p.z,0.009,0.012,0.018,2.1)
 			prev = p
+
+static func assist(parent):
+	var hand = M.pivot(parent,0,0,0)
+	var skin = _skin()
+	_sweep(hand,[Vector3(-0.74,-0.23,0.48),Vector3(-0.34,-0.11,0.19),Vector3(-0.19,-0.064,0.09),Vector3(-0.094,-0.051,0.074),Vector3(-0.046,-0.034,0.067)],[0.146,0.095,0.092,0.115,0.059],skin,24)
+	for i in 4:
+		var z = 0.006+i*0.053
+		_sweep(hand,[Vector3(-0.14,-0.033,z),Vector3(-0.102,0.029,z),Vector3(-0.046,0.062,z),Vector3(0.021,0.066,z),Vector3(0.059,0.04,z),Vector3(0.069,0.027,z)],[0.031,0.029,0.026,0.024,0.022,0.002],skin)
+		M.part(hand,"602c35",0.047,0.067,z,0.021,0.005,0.014).rotation.z = -0.5
+	_sweep(hand,[Vector3(-0.17,-0.05,0.03),Vector3(-0.097,-0.091,-0.016),Vector3(0.014,-0.103,-0.021),Vector3(0.052,-0.076,-0.027)],[0.047,0.041,0.032,0.012],skin)
+	hand.visible = false
+	return hand

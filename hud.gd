@@ -8,7 +8,7 @@ const MUTED := Color("c0aba0")
 const BLOOD := Color("d7283f")
 
 var canvas := Control.new()
-var font := ThemeDB.fallback_font
+var font := preload("marrow_incised.ttf")
 var stats := []
 var atlas := {}
 var here := Vector2i.ZERO
