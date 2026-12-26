@@ -30,7 +30,7 @@ Use **F9** at the main menu to try any depth, creature, puzzle or relic combinat
 
 ## Audio
 
-Open **Audio** from the main menu or pause screen to set Master, Music and SFX. **F8** mutes music or restores its previous level. Settings are stored separately from checkpoints in `user://audio.cfg`.
+Open **Settings** from the main menu or pause screen to set Master, Music and SFX. Adjust sensitivity, invert Y, field of view, head motion, crosshair size, shot and hit flashes, fullscreen, VSync and frame rate there too. **F8** mutes music or restores its previous level. Settings are stored separately from checkpoints in `user://audio.cfg` and `user://view.cfg`.
 
 | Location | Music |
 | --- | --- |

@@ -135,7 +135,7 @@ func home():
 		caption += "   ·   "+NAMES[saved.role]+"   /   "+"Depth "+str(saved.get("depth",1))
 	button(caption,80,422,360,game.resume_save).disabled = saved.is_empty()
 	button("Records",80,484,120,game.ledger.toggle)
-	button("Audio",210,484,104,open_audio)
+	button("Settings",210,484,104,open_audio)
 	button("Quit",324,484,116,get_tree().quit)
 	button("Developer lab    /    F9",80,546,360,open_lab)
 	text_at("WASD   Move     LMB   Fire     RMB   Skill     Space   Jump     E   Take     Q   Relic     F   Pocket     M   Map     Tab   Records     I   Stats",80,655,15,GOLD)
@@ -174,7 +174,7 @@ func overlay(title,paused):
 	button("Return to lab" if game.lab else "Save and return to menu",80,353,360,open_lab if game.lab else game.leave)
 	button("Detailed stats   /   "+("On" if game.ledger.record.details else "Off"),80,415,360,toggle_details)
 	button("Records",80,477,170,game.ledger.toggle)
-	button("Audio",260,477,180,open_audio)
+	button("Settings",260,477,180,open_audio)
 	if game.lab:
 		button("Main menu",80,539,360,game.leave)
 	else:
@@ -265,10 +265,19 @@ func open_lab():
 	picker(game.DEPTHS,lab_depth-1,80,func(j):lab_depth=j+1)
 	picker(NAMES,lab_role,460,func(j):lab_role=j)
 	picker(["Full floor"]+lab_options().slice(1).map(func(t):return game.ledger.Catalog.title(t) if t in game.ledger.beasts else t),lab_enemy,840,func(j):lab_enemy=j)
+	var list = ScrollContainer.new()
+	list.position = Vector2(76,198)
+	list.size = Vector2(1148,399)
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(list)
+	var grid = GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation",6)
+	grid.add_theme_constant_override("v_separation",4)
+	list.add_child(grid)
 	var boxes = {}
 	var on_icon = lab_marker(true)
 	var off_icon = lab_marker(false)
-	var idx = 0
 	for key in game.GIFTS_FPS:
 		var box = CheckBox.new()
 		box.add_theme_icon_override("checked",on_icon)
@@ -276,13 +285,12 @@ func open_lab():
 		box.text = key
 		box.tooltip_text = game.GIFTS_FPS[key]
 		box.button_pressed = key in lab_items
-		box.position = Vector2(76+idx%6*192,204+floori(idx/6.0)*32)
+		box.custom_minimum_size = Vector2(181,28)
 		box.add_theme_font_size_override("font_size",15)
 		box.add_theme_color_override("font_pressed_color",GOLD)
 		box.toggled.connect(lab_pick.bind(key,boxes))
 		boxes[key] = box
-		panel.add_child(box)
-		idx+=1
+		grid.add_child(box)
 	button("Start test",80,611,315,run_lab,true)
 	button("Clear relics",415,611,218,clear_lab)
 	button("Main menu",653,611,225,game.leave)
@@ -313,31 +321,97 @@ var audio_origin := ""
 func open_audio():
 	audio_origin = game.state
 	game.state = "audio"
+	settings_panel()
+
+func settings_panel():
 	backdrop()
-	text_at("Audio",78,124,48)
-	var row := 0
+	var shade = ColorRect.new()
+	shade.position = Vector2(49,87)
+	shade.size = Vector2(1182,572)
+	shade.color = Color("110b14f5")
+	panel.add_child(shade)
+	text_at("Settings",80,103,42)
+	text_at("SOUND",82,185,18,GOLD)
+	text_at("CAMERA  /  ACCESSIBILITY",670,185,18,GOLD)
+	var settings = game.settings
+	var row = 0
 	for bus in game.score.levels:
-		var y := 238+row*83
-		text_at(bus,80,y,22)
-		var slider := HSlider.new()
-		slider.position = Vector2(206,y)
-		slider.size = Vector2(345,32)
-		slider.step = 1
+		var y = 229+row*56
+		text_at(bus,80,y,19)
+		var slider = HSlider.new()
+		slider.position = Vector2(205,y)
+		slider.size = Vector2(307,29)
 		slider.value = game.score.levels[bus]
 		panel.add_child(slider)
-		var value = text_at(str(int(slider.value))+"%",575,y,22,GOLD)
+		var value = text_at(str(int(slider.value))+"%",534,y,19,GOLD)
 		slider.value_changed.connect(change_level.bind(bus,value))
 		if row==0:
 			slider.grab_focus()
 		row += 1
-	button("Back",80,533,205,close_audio,true)
-	button("Test SFX",305,533,205,game.score.effect.bind("item"))
+	# Nest camera controls so keyboard navigation and audio focus are independent.
+	var controls = Control.new()
+	controls.position = Vector2(847,229)
+	controls.size = Vector2(244,280)
+	panel.add_child(controls)
+	row = 0
+	for spec in [["look","Sensitivity",10,300,"%"],["fov","Field of view",60,105,""],["bob","Head motion",0,100,"%"],["flash","Shot / hit flash",0,100,"%"],["reticle","Crosshair size",14,40,""]]:
+		var y = 229+row*56
+		text_at(spec[1],670,y,18)
+		var slider = HSlider.new()
+		slider.position.y = row*56
+		slider.size = Vector2(244,29)
+		slider.min_value = spec[2]
+		slider.max_value = spec[3]
+		slider.value = settings.values[spec[0]]
+		controls.add_child(slider)
+		var value = text_at(str(int(slider.value))+spec[4],1110,y,18,GOLD)
+		slider.value_changed.connect(adjust_view.bind(spec[0],value,spec[4]))
+		row += 1
+	text_at("DISPLAY",82,405,18,GOLD)
+	for spec in [["fullscreen","Fullscreen",80,449],["sync","VSync",335,449],["invert","Invert Y axis",670,511]]:
+		var toggle = CheckButton.new()
+		toggle.text = spec[1]
+		toggle.position = Vector2(spec[2],spec[3])
+		toggle.size = Vector2(222,40)
+		toggle.add_theme_font_size_override("font_size",18)
+		toggle.button_pressed = settings.values[spec[0]]
+		toggle.toggled.connect(settings.change.bind(spec[0],game))
+		panel.add_child(toggle)
+	text_at("Frame limit",80,516,19)
+	var limit = OptionButton.new()
+	limit.position = Vector2(231,508)
+	limit.size = Vector2(278,42)
+	for cap in settings.CAPS:
+		limit.add_item(str(cap)+" FPS" if cap else "Unlimited")
+	limit.selected = settings.CAPS.find(settings.values.cap)
+	limit.item_selected.connect(func(i):settings.change(settings.CAPS[i],"cap",game))
+	panel.add_child(limit)
+	button("Back",80,582,205,close_audio,true)
+	button("Test SFX",305,582,205,game.score.effect.bind("item"))
+	button("Reset settings",931,582,246,reset_options)
+	if settings.failed:
+		text_at("Settings could not be saved",555,595,16,GOLD)
+
+func adjust_view(v,key,label,unit):
+	game.settings.change(int(v),key,game)
+	label.text = str(int(v))+unit
+
+func reset_options():
+	game.settings.reset(game)
+	for k in ["Master","Music","SFX"]:
+		game.score.set_volume(k,{"Master":85,"Music":65,"SFX":85}[k])
+	settings_panel()
 
 func change_level(percent,bus,label):
 	game.score.set_volume(bus,int(percent))
 	label.text = str(int(percent))+"%"
 
 func close_audio():
+	game.settings.save()
+	if game.settings.failed and game.settings.dirty:
+		game.settings.dirty = false
+		settings_panel()
+		return
 	if audio_origin=="pause":
 		game.state = "pause"
 		overlay("Paused",true)

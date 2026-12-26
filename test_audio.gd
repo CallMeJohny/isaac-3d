@@ -53,7 +53,16 @@ func run():
 	assert(index==3)
 	assert(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")))
 	assert(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)),0.73))
+	game.settings.path = "res://.godot/preferences-test.cfg"
+	for spec in [["look",160],["fov",96],["invert",true],["flash",20],["bob",0],["cap",90]]:
+		game.settings.change(spec[1],spec[0],game)
 	game.menu.close_audio()
+	var prefs = preload("preferences.gd").new()
+	prefs.path = game.settings.path
+	prefs.load_options(game)
+	assert(prefs.values.look==160 and prefs.values.fov==96 and prefs.values.invert and prefs.values.bob==0 and prefs.values.flash==20 and prefs.values.cap==90)
+	prefs.reset(game)
+	assert(prefs.values.fov==77 and not prefs.values.invert)
 	assert(game.state=="menu")
 	score.toggle_music()
 	var reloaded = preload("score.gd").new()

@@ -17,6 +17,9 @@ func gallery():
 	game.set_physics_process(false)
 	game.photo = true
 	await shot("title")
+	if "--title-only" in OS.get_cmdline_user_args():
+		quit()
+		return
 	if "--readme" in OS.get_cmdline_user_args():
 		await readme(game)
 		quit()

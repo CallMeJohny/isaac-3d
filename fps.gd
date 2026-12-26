@@ -39,6 +39,7 @@ var dims = Vector3.ONE
 var bounds := Vector3(10,0,6)
 var effects
 var ledger = preload("ledger.gd").new()
+var settings = preload("preferences.gd").new()
 var score = preload("score.gd").new()
 var xp := 0
 var altitude := 0.0
@@ -186,7 +187,7 @@ func _ready():
 		seed(99)
 	arsenal.shuffle()
 	add_child(cam)
-	cam.fov = 77
+	cam.fov = settings.values.fov
 	cam.near = 0.025
 	add_child(eye_ui)
 	add_child(map_ui)
@@ -216,6 +217,7 @@ func _ready():
 	add_child(score)
 	add_child(ledger)
 	add_child(story)
+	settings.load_options(self)
 	for label in [purse,notice,cross]:
 		label.add_theme_font_override("font",preload("marrow_incised.ttf"))
 	if auto_run or photo:
@@ -381,7 +383,7 @@ func begin(index,data={}):
 	for item in GIFTS_FPS:
 		if item in items and item not in Plan.ACTIVE:
 			Flesh.mutate(artery,item)
-	cam.fov = 77
+	cam.fov = settings.values.fov
 	wash.color = Color(0.65,0,0,0)
 	unpause()
 	chamber()
@@ -726,8 +728,9 @@ func _input(e):
 			elif state=="pause":
 				unpause()
 	if e is InputEventMouseMotion and state=="play":
-		cam.rotation.y -= e.relative.x*0.0025
-		pitch = clampf(pitch-e.relative.y*0.0025,-1.37,1.37)
+		var factor = settings.values.look*0.000025
+		cam.rotation.y -= e.relative.x*factor
+		pitch = clampf(pitch-e.relative.y*factor*(-1 if settings.values.invert else 1),-1.37,1.37)
 
 func tone(freq):
 	if DisplayServer.get_name()!="headless":
@@ -836,7 +839,7 @@ func hit(amount):
 	taken += mini(hp,amount)
 	hp -= amount
 	guard = 1.2 if "Sinew" in items else 0.73
-	wash.color.a = 0.42
+	wash.color.a = 0.0042*settings.values.flash
 	score.effect("hurt")
 	if "Black Crown" in items and hp>0:
 		for j in 12:
@@ -1161,7 +1164,7 @@ func _physics_process(dt):
 	dash -= dt
 	cooldown -= dt
 	kick = maxf(0,kick-dt*6)
-	flash.light_energy = kick*1.6
+	flash.light_energy = kick*0.016*settings.values.flash
 	wash.color.a = maxf(0,wash.color.a-dt*0.9)
 	if kick<0.25:
 		cross.text = "·"
@@ -1250,8 +1253,8 @@ func _physics_process(dt):
 				spark(cam.position-Vector3.UP*eye_height(),Color.CORAL,3.8)
 		altitude = floor_y
 		lift = 0
-	cam.position.y = eye_height()+sin(bob)*0.027+altitude
-	cam.rotation.x = pitch+kick*0.019
+	cam.position.y = eye_height()+sin(bob)*0.00027*settings.values.bob+altitude
+	cam.rotation.x = pitch+kick*0.00019*settings.values.bob
 	if cooldown<=0.10 and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or ((auto_run or photo) and foes.size())):
 		trigger = true
 	wrist = move_toward(wrist,1.0 if trigger or kick>0.5 else 0.0,dt*10)
