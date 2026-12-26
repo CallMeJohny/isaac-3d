@@ -30,7 +30,7 @@ func run():
 	await capture("choose")
 	g.begin(0)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	# Both rooms have to be solved. A repeated maze must never count twice.
+	# Both rooms have to be solved. A repeated rite must never count twice.
 	for pattern in [4,4,5]:
 		g.here = g.dungeon.keys().filter(func(k):return g.dungeon[k].has("pattern"))[0]
 		var cell = g.dungeon[g.here]
@@ -40,15 +40,28 @@ func run():
 		g.room = cell.type
 		g.chamber()
 		var b = g.features.board
-		assert(b.nodes.size()==35)
-		await capture("maze"+str(pattern))
-		for j in b.pads.size():
-			b.tick(g,b.pads[j],0.1)
-			if j==1:
-				g.resume_save()
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-				b = g.features.board
-				assert(0 not in b.order and 1 not in b.order)
+		assert(g.features.barriers.is_empty())
+		await capture("rite"+str(pattern))
+		b.press(g,0)
+		g.resume_save()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		b = g.features.board
+		assert(0 in b.selected)
+		if pattern==4:
+			b.press(g,0)
+			for mask in 32:
+				var count = 0
+				for i in 5:
+					if mask & (1<<i):
+						count += b.WEIGHTS[i]
+				if count==b.target:
+					for i in 5:
+						if mask & (1<<i):
+							b.press(g,i)
+					break
+		else:
+			for i in range(1,4):
+				b.tick(g,b.pads[i],0.9)
 		g._physics_process(1.0/60)
 		assert(g.unlocked and book.available("Wayfinder")==(pattern==5))
 		book.load_records()
@@ -88,7 +101,7 @@ func run():
 			assert(g.state=="story" and book.record.wins==1)
 			g.story.skip()
 			assert(g.state=="end")
-	print("PASS: maze checkpoints, three permanent unlocks, two guardian attacks, depth 9 ending")
+	print("PASS: rite checkpoints, three permanent unlocks, two guardian attacks, depth 9 ending")
 	g.testing = true
 	for k in g.Enc.DREAM:
 		g.start_lab(0,8 if k in ["axon","coil","glia"] else 9,k,[])

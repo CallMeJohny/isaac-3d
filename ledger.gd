@@ -15,7 +15,7 @@ const PRIZES = {"Bell Ringer":"Cantor","Grave Robber":"Veil","Pilgrim":"Falconer
 	"Prism":"Mirror Seed","Catacombs":"Forked Tongue","Surveyor":"Grave Compass",
 	"Cartographer":"Wayfinder","Neural Spark":"Conduit","Daybreak":"Lucid"}
 const TASKS = {"Cantor":"Defeat a guardian","Veil":"Find a secret room","Falconer":"Reach depth three",
-	"Wayfinder":"Solve The Labyrinth and Resonance","Conduit":"Defeat The Synapse in The Cortex",
+	"Wayfinder":"Solve The Scales and The Vigil","Conduit":"Defeat The Synapse in The Cortex",
 	"Lucid":"Face your reflection and wake up"}
 const DEFAULTS = {"runs":0,"wins":0,"kills":0,"xp":0,"rooms":0,"bosses":0,"depth":0,"jumps":0,"seen":0,
 	"found":[],"unlocked":[],"seconds":0,"bestiary":{},"species":0,"secrets":0,"details":true,"mazes":[],"maze_types":0,"synapses":0,"reflections":0}
@@ -67,7 +67,7 @@ func requirement(title):
 	var rule = BADGES[badge]
 	var label = TASKS[title]
 	if title=="Wayfinder" and record.mazes.size()==1:
-		label = "Still to solve   /   "+("Resonance" if 4 in record.mazes else "The Labyrinth")
+		label = "Still to solve   /   "+("The Vigil" if 4 in record.mazes else "The Scales")
 	return "%s    %d / %d"%[label,mini(record[rule[0]],rule[1]),rule[1]]
 
 func tracking():

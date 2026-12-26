@@ -64,7 +64,7 @@ func readme(game):
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://docs/screenshots"))
 	game.menu.select(6)
 	await preview("vessels")
-	for row in [[8,"synapse",7],[9,"reflection",0],[8,"Resonance",6],[1,"Crossfire",4]]:
+	for row in [[8,"synapse",7],[9,"reflection",0],[8,"The Vigil",6],[1,"Crossfire",4]]:
 		game.start_lab(row[2],row[0],row[1],[])
 		game.omens.curse = ""
 		if game.foes.size():
@@ -73,17 +73,16 @@ func readme(game):
 			e.node.rotation.y = 0
 			game.cam.position = Vector3(2.5,1.61,6.8)
 			game.cam.look_at(Vector3.UP*1.53)
-		elif row[1]=="Resonance":
-			var board = game.features.board
-			var seal = board.SITES[0]
-			game.cam.position = board.center(board.nodes[seal][0])+Vector3.UP*1.65
-			game.cam.look_at(board.center(seal)+Vector3.UP*0.9)
+		elif row[1]=="The Vigil":
+			game.cam.position = Vector3(1,5.25,7)
+			game.cam.look_at(Vector3.ZERO)
+			game.features.tick(game,Vector3(0,0,6),0.84)
 		else:
 			game.cam.position = Vector3(0,5.25,7)
 			game.cam.look_at(Vector3.ZERO)
 		game.ledger.toast_time = 0
 		game.refresh()
-		await preview(row[1].to_lower())
+		await preview("vigil" if row[1]=="The Vigil" else row[1].to_lower())
 	for voice in game.score.players+game.score.voices:
 		voice.stop()
 	await create_timer(0.35).timeout

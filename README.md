@@ -25,7 +25,7 @@ Use **F9** at the main menu to try any depth, creature, puzzle or relic combinat
 
 - **Wayfinder, Conduit and Lucid** each have a new skill and an unlock objective. The vessel screen tracks your progress.
 - **Six new enemies** join the last two floors, from a shielded Glia to a Scanner that marks the ground before it strikes.
-- **The Labyrinth and Resonance** use winding corridors with walls too tall to jump. Completing a maze opens the path back.
+- **The Scales and The Vigil** turn an open chamber into a balance puzzle or a timed test of movement.
 - **Seven angel gifts and five devil deals** change how you fire, defend yourself and recharge skills.
 
 ## Audio
@@ -126,7 +126,7 @@ The game retains existing totals, achievements and discoveries in `user://marrow
 | Cantor | 8 | Echo | Still Song freezes the fight for 2 seconds | Defeat a guardian |
 | Veil | 7 | Ricochet | Mist Step dashes in your movement direction | Reveal a secret room |
 | Falconer | 8 | Red Lens | Hunt launches three seeking darts | Reach depth 3 |
-| Wayfinder | 8 | Lodestone | True North fires eight piercing needles in a circle | Solve both maze types across runs |
+| Wayfinder | 8 | Lodestone | True North fires eight piercing needles in a circle | Solve The Scales and The Vigil across runs |
 | Conduit | 7 | Chain | Discharge damages and slows nearby enemies | Defeat The Synapse |
 | Lucid | 9 | Pulse Pearl | Awaken turns up to eight incoming shots into homing stars | Defeat My Reflection |
 
@@ -144,9 +144,9 @@ Gold Rooms cycle through an open treasury, a raised pressure plate and twin plat
 
 Five combat layouts mix raised platforms, pits, spikes and boulders. Shoot a boulder twice to break it. Jump over spikes and pits. Falling into a pit returns you to the entrance. Neighbouring pits share an opening. Shots from either side hit solid cover and can pass above it. A cannonball breaks a boulder in one hit.
 
-| Resonance | Crossfire |
+| The Vigil | Crossfire |
 | --- | --- |
-| ![Paired seals in a maze](docs/screenshots/resonance.jpg) | ![Paired targets across a trench](docs/screenshots/crossfire.jpg) |
+| ![Jump the sweeping beam](docs/screenshots/vigil.jpg) | ![Paired targets across a trench](docs/screenshots/crossfire.jpg) |
 
 Each floor has a movement puzzle and a shooting puzzle. Green marks a completed step. Solving the room covers its pits and retracts the spikes. Untimed puzzles remember progress when you resume. Timed attempts restart on reload.
 
@@ -156,10 +156,10 @@ Each floor has a movement puzzle and a shooting puzzle. Green marks a completed 
 | Hourglass | Touch all four seals in any order within 8.5 seconds of the first. Watch the alternating spikes. |
 | The Watch | Stand in the central ring. Shoot the four glowing eyes in order within nine seconds of the first hit. |
 | Crossfire | Stand on a numbered seal and hit the eye with the same number across the trench. |
-| The Labyrinth | Find seals 1 through 4 in a winding maze. Walls block shots and high jumps. |
-| Resonance | Match pairs of Roman numerals. A mismatch clears only the pending pair. |
+| The Scales | Step onto weighted seals to reach the target. Step off and back on to remove a weight. |
+| The Vigil | Hold each seal for 0.85 seconds. Jump the rotating red beam between charges. |
 
-Both mazes have 35 cells. Completed seals or pairs persist on reload. Solving the maze lowers the walls.
+Completed seals and selected weights persist on reload. Prior maze completions still count toward Wayfinder.
 
 Single relics appear on the central altar. In the purple Locked Vault a hanging key marks the altar.
 
@@ -212,7 +212,7 @@ Press **F9** at the main menu. Pick any depth and vessel, then choose a whole fl
 
 ## Development
 
-- Run `godot --headless --script test_dream.gd` to verify maze saves, character unlocks, guardians, enemies and deals.
+- Run `godot --headless --script test_dream.gd` to verify puzzle saves, character unlocks, guardians, enemies and deals.
 - Use `godot --script test_duels.gd -- --dream` for the last two boss fights with normal damage.
 
 Run from the project directory with Godot 4.8 on PATH.

@@ -96,19 +96,16 @@ func run():
 			b.tick(g,Vector3.ZERO,10)
 			assert(b.order.size()==4 and b.remaining==0)
 		elif kind>=4:
-			assert(b.nodes.size()==35 and not f.barriers.is_empty())
-			for start in [Vector2i(-3,0),Vector2i(3,0),Vector2i(0,2),Vector2i(0,-2)]:
-				for i in b.pads.size():
-					assert(b.path(start,b.SITES[i]).size()>1)
-			var box = f.barriers.front()
-			var across = Vector3.RIGHT if box.size.x<1 else Vector3.BACK
-			var from = box.get_center()-across
-			assert(g.Impact.trace(g,from,across*2,0.12,true).kind=="partition")
-			assert(g.wall_limit(from+across*0.68,0.45,2.4).distance_to(from)<0.51)
-			if kind==5:
+			assert(f.barriers.is_empty())
+			if kind==4:
 				b.press(g,0)
-				b.press(g,2)
-				assert(b.pending<0 and b.order.size()==6)
+				assert(b.total()==1)
+				b.press(g,0)
+				assert(b.total()==0)
+			else:
+				b.tick(g,b.pads[0],0.5)
+				b.tick(g,Vector3.ZERO,0.1)
+				assert(b.selected.is_empty() and b.charge==0)
 		else:
 			b.tick(g,Vector3(0,0,5),0.01)
 			b.shoot(g,0)
@@ -119,7 +116,7 @@ func run():
 			if g.unlocked or g.hp<=0:
 				break
 		g.auto_run = false
-		print("Puzzle ",kind," HP ",g.hp," t ",g.elapsed," left ",b.order," position ",g.cam.position)
+		print("Puzzle ",kind," HP ",g.hp," t ",g.elapsed," remaining ",f.plates.size()," position ",g.cam.position)
 		assert(g.unlocked and b.complete and f.plates.is_empty())
 		assert(f.barriers.is_empty() and f.targets.is_empty() and not f.hazards.any(func(h):return h.kind=="pit"))
 		for area in f.hazards:

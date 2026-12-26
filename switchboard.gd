@@ -3,7 +3,7 @@ extends RefCounted
 const M = preload("models.gd")
 const T = preload("trials.gd")
 const H = preload("hazards.gd")
-const TITLES = ["The Cipher","Hourglass","The Watch","Crossfire","The Labyrinth","Resonance"]
+const TITLES = ["The Cipher","Hourglass","The Watch","Crossfire","The Scales","The Vigil"]
 const CLUES = ["Step on the numbered seals in order","Touch every seal before time runs out",
 	"Stand in the central ring and shoot the lit eyes in order","Stand on a seal and shoot its matching eye"]
 const FOUR = [Vector2i(-3,-2),Vector2i(3,2),Vector2i(-3,2),Vector2i(3,-2)]

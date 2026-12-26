@@ -111,7 +111,7 @@ func setup(game, cell: Dictionary):
 	progress = cell.get("progress",{})
 	cell.progress = progress
 	if cell.has("pattern"):
-		board = preload("labyrinth.gd").new() if cell.pattern>=4 else preload("switchboard.gd").new()
+		board = preload("rites.gd").new() if cell.pattern>=4 else preload("switchboard.gd").new()
 		board.setup(game,self,cell)
 		if cell.done:
 			bridge(game)
