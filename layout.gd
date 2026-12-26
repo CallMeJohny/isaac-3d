@@ -48,7 +48,6 @@ static func icon(cell: Dictionary) -> String:
 		"Gold Room": return "gold"
 		"Sacrifice": return "sacrifice"
 		"Locked Vault": return "locked"
-		"Rest Chamber": return "rest"
 	if cell.gift!="":
 		return "gold"
 	return "start" if cell.get("start",false) else "normal"
@@ -109,6 +108,9 @@ static func upgrade(plan: Dictionary, order: Array, owned: Array):
 		for drop in cell.drops:
 			if drop[1]=="Blood":
 				drop[1]="Coin"
+		# Retain the node and its clear state so old routes and checkpoints stay valid.
+		if cell.mode=="Rest Chamber":
+			cell.mode = ""
 		if cell.mode=="Blood Market":
 			cell.mode="Shop"
 			var pool = order.filter(func(k): return k not in owned and k!=FEATHER and not plan.values().any(func(c): return c.gift==k))
@@ -158,7 +160,7 @@ static func annex(plan,mode,seed_id,pool):
 	if spaces.is_empty():
 		# A crowded floor can still attach a branch to a safe, unkeyed room.
 		for p in plan:
-			if plan[p].mode not in ["Rest Chamber","Sacrifice","Locked Vault"]:
+			if plan[p].mode not in ["Sacrifice","Locked Vault"]:
 				continue
 			for d in DIRS:
 				var q = p+d
@@ -209,8 +211,9 @@ static func generate(pool:Array,depth:=1):
 	special.erase(locked[0])
 	special.erase(locked[1])
 	special.push_front(locked[0])
-	special.insert(4,locked[1])
-	var modes = ["Shop","Sacrifice","Locked Vault","Rest Chamber","Gold Room"]
+	var modes = ["Shop","Sacrifice","Locked Vault","Gold Room"]
+	var gold = modes.find("Gold Room")
+	special.insert(gold,locked[1])
 	var available = pool.filter(func(k): return k not in SPECIAL)
 	# Reserve the middle stall for an active item while one is still available.
 	var active_index = available.find_custom(func(k): return k in ACTIVE)
@@ -227,7 +230,7 @@ static func generate(pool:Array,depth:=1):
 		if mode in ["Gold Room","Shop","Sacrifice","Locked Vault"]:
 			shape = Vector3.ONE
 		result[queue[i]] = {type=kind,shape=shape,variant=randi_range(0,10000),mode=mode,done=false,drops=[],gift="",altar=pos}
-	for index in [4,2]:
+	for index in [gold,modes.find("Locked Vault")]:
 		if not available.is_empty():
 			result[queue[special[index]]].gift = available.pop_front()
 	var market = result[queue[special[0]]]
@@ -243,13 +246,15 @@ static func generate(pool:Array,depth:=1):
 	result[queue[special[1]]].offerings = 0
 	var variants = range(7)
 	variants.shuffle()
+	# Keep one ordinary encounter without a trial alongside the seven layouts.
+	var trials = special.slice(modes.size()+1)
 	for i in variants.size():
-		var cell = result[queue[special[i+5]]]
+		var cell = result[queue[trials[i]]]
 		cell.trial = variants[i]
 		if cell.trial>=5:
 			set_puzzle(cell,depth)
 	result[Vector2i.ZERO].start = true
-	result[queue[special[4]]].challenge = (depth-1)%3
+	result[queue[special[gold]]].challenge = (depth-1)%3
 	# Keep the hidden chamber off the map until the wall is broken.
 	var origins = queue.filter(func(p):return result[p].mode=="" and result[p].type!=6 and p!=Vector2i.ZERO)
 	if not origins.is_empty():

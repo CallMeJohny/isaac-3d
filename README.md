@@ -211,7 +211,6 @@ Single relics appear on the central altar. In the purple Locked Vault a hanging 
 | Coin · Shop | 1 key to enter. Three offers for 3, 5 and 7 coins. One is discounted by 2. Chalice reduces each price by 2, down to 1. |
 | Drop · Sacrifice | Offer 1 HP for a chance at supplies or a chest |
 | Lock · Locked Vault | 1 key for a relic |
-| Heart · Rest Chamber | Recover up to 2 hearts on the first visit |
 
 The shop sells one heart for 2 coins, one bomb for 3 and one key for 4. Restocking unsold relics costs 2 coins the first time and one more on every use. Swapped relics stay put.
 
@@ -222,6 +221,7 @@ Try **Ice Mine + Spore Charge + Iron Rain** for a blast that chills and poisons 
 | Relic | Effect during this run |
 | --- | --- |
 | Second Heart | Gain three full heart containers |
+| Mending | Recover 1 HP when descending to a new floor |
 | Vital Sight | Show health bars above visible enemies |
 | Mouse Tail | Shrink by 22%, lowering the camera and reducing the hitbox |
 | Titan Root | Grow by 22% and gain 30% of base damage |

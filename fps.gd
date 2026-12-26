@@ -149,7 +149,7 @@ const GIFTS_FPS = {
 	"Reservoir":"Each coin pickup is worth two",
 	"Gilded Key":"Receive two keys",
 	"Chalice":"Discount shop prices by two coins",
-	"Mending":"Heal one extra heart in rest chambers",
+	"Mending":"Recover 1 HP when descending to a new floor",
 	"Plague":"Death spreads poison within four metres",
 	"Sinew":"Recover from hits with longer protection",
 	"Lantern":"Reveal nearby threats and gain night light",
@@ -572,8 +572,6 @@ func chamber(lobby=false):
 		cell.done = true
 		cell.start = true
 	if cell.mode!="":
-		if cell.mode=="Rest Chamber" and not cell.done:
-			hp = mini(cap,hp+(2 if "Mending" in items else 1))
 		if mode=="Challenge Room":
 			cell.done = cell.stage in [0,4]
 		elif not cell.get("challenge",0):
@@ -1671,6 +1669,8 @@ func receive(reward: String, remaining := 0):
 
 func descend():
 	depth += 1
+	if "Mending" in items:
+		hp = mini(cap,hp+1)
 	here = Vector2i.ZERO
 	entry = Vector2i.ZERO
 	room = 1

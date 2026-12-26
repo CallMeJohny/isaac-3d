@@ -59,10 +59,32 @@ func run():
 				variants.append(plan[p].trial)
 		variants.sort()
 		assert(variants==range(7))
-		for mode in ["Sacrifice","Locked Vault","Shop","Rest Chamber","Gold Room"]:
+		assert(not plan.values().any(func(c):return c.mode=="Rest Chamber"))
+		assert(plan.values().filter(func(c):return c.mode=="" and c.type!=6 and not c.get("start",false)).size()==8)
+		for mode in ["Sacrifice","Locked Vault","Shop","Gold Room"]:
 			assert(plan.values().filter(func(c):return c.mode==mode).size()==1)
 		var store = plan.values().filter(func(c):return c.mode=="Shop")[0]
 		assert(store.stock.size()==3 and store.stock[1].title in Plan.ACTIVE)
+	# Load both possible states of the removed room without losing a route or healing.
+	game.begin(1)
+	var old_room = game.dungeon.keys().filter(func(p):return p!=Vector2i.ZERO and game.dungeon[p].mode=="" and game.dungeon[p].type!=6 and not game.dungeon[p].has("trial"))[0]
+	game.here = old_room
+	game.room = game.dungeon[old_room].type
+	game.hp = 3
+	game.receive("Mending")
+	for cleared in [false,true]:
+		var cell = game.dungeon[old_room]
+		cell.mode = "Rest Chamber"
+		cell.done = cleared
+		game.remember()
+		game.resume_save()
+		assert(game.here==old_room and game.hp==3)
+		assert(Plan.icon(game.dungeon[old_room])=="normal" and not game.exits.is_empty())
+		assert(game.unlocked==cleared and game.foes.is_empty()==cleared)
+	game.descend()
+	assert(game.hp==4)
+	game.resume_save()
+	assert(game.hp==4)
 	game.begin(1)
 	for i in 3:
 		game.spawn_loot(Vector3(i-1,0,1.8),["Coin","Heart","Key"][i])

@@ -7,10 +7,8 @@ static func build(parent,mode,altar):
 		room.name = mode
 		_hall(room,mode)
 		return
-	var hue = {"Secret Room":"6fffdc","Locked Vault":"b981ff","Rest Chamber":"51bfa4"}[mode]
+	var hue = {"Secret Room":"6fffdc","Locked Vault":"b981ff"}[mode]
 	var base = M.pivot(parent,altar.x,0,altar.z)
-	if mode=="Rest Chamber":
-		base.position = Vector3.ZERO
 	var glow = OmniLight3D.new()
 	glow.light_color = Color(hue)
 	glow.light_energy = 2.8
@@ -35,13 +33,6 @@ static func build(parent,mode,altar):
 				t.tween_property(crystal,"position:y",h+0.42,1.3+h)
 		"Locked Vault":
 			_vault(base)
-		"Rest Chamber":
-			for i in 12:
-				var a = i*2.39
-				var wisp = M.part(base,hue,cos(a)*0.82,0.35+i*0.12,sin(a)*0.82,0.024,0.03,0.024,2)
-				var t = wisp.create_tween().set_loops()
-				t.tween_property(wisp,"position:y",wisp.position.y+0.35,1.2)
-				t.tween_property(wisp,"position:y",wisp.position.y,1.2)
 
 const GILT = "e9ad3c"
 const BRONZE = "a2622e"

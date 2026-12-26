@@ -7,7 +7,7 @@ const DARK := Color("180f1b")
 const COLORS := {
 	"library":"8eeaff","challenge":"ff8860",
 	"secret":"86ffce", "normal":"e2d2b9", "boss":"ff5049", "gold":"ffce35", "shop":"ffac4e",
-	"rest":"ff8fa9", "sacrifice":"eb3564", "locked":"c5aeff",
+	"sacrifice":"eb3564", "locked":"c5aeff",
 	"angel":"a8f4ff", "devil":"ff395f", "start":"95eac3"
 }
 var arena
@@ -173,10 +173,6 @@ func mark(icon: String):
 			oval(0,0,.336,.336,DARK)
 			oval(0,0,.292,.292,ink)
 			rect(-.05,-.186,.1,.372,DARK)
-		"rest":
-			for s in [-1,1]:
-				oval(s*.18,.12,.235,.234,ink)
-			polygon([Vector2(-.374,-.014),Vector2(0,-.416),Vector2(.374,-.014),Vector2(0,.14)],ink)
 		"sacrifice":
 			oval(0,-.112,.294,.294,ink)
 			polygon([Vector2(-.262,.015),Vector2(.262,.015),Vector2(0,.485)],ink)

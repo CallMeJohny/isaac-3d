@@ -5,7 +5,7 @@ const CURSOR := Color("80faff")
 const TINT := {
 	"library":Color("8eeaff"),"challenge":Color("ff8860"),
 	"boss": Color("ff796e"), "gold": Color("ffda64"), "shop": Color("ffc184"),
-	"rest": Color("ff96b8"), "sacrifice": Color("ff495d"), "locked": Color("dcc2ff"),
+	"sacrifice": Color("ff495d"), "locked": Color("dcc2ff"),
 	"secret": Color("86ffce"), "angel": Color("bcefff"), "devil": Color("ff4367"), "start": IVORY, "normal": BRASS
 }
 
@@ -151,8 +151,6 @@ func _emblem(p: Vector2, radius: float, symbol: String):
 			canvas.draw_circle(Vector2.ZERO,8,c)
 			canvas.draw_arc(Vector2.ZERO,5.5,0,TAU,24,INK,1.3,true)
 			canvas.draw_rect(Rect2(-1.3,-3,2.6,6),INK)
-		"rest":
-			_heart(Vector2.ZERO,8,true)
 		"sacrifice":
 			canvas.draw_circle(Vector2(0,2.5),6,c)
 			canvas.draw_colored_polygon(PackedVector2Array([Vector2(-5.5,0),Vector2(0,-9),Vector2(5.5,0)]),c)
