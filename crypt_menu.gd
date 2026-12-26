@@ -138,7 +138,7 @@ func home():
 	button("Settings",210,484,104,open_audio)
 	button("Quit",324,484,116,get_tree().quit)
 	button("Developer lab    /    F9",80,546,360,open_lab)
-	text_at("WASD   Move     LMB   Fire     RMB   Skill     Space   Jump     E   Take     Q   Relic     F   Pocket     M   Map     Tab   Records     I   Stats",80,655,15,GOLD)
+	text_at("WASD   Move     LMB   Fire     RMB   Skill     Space   Jump     E   Take     Q   Relic     B   Bomb     F   Pocket     M   Map     Tab   Records     I   Stats",80,655,15,GOLD)
 
 func select(i):
 	game.state = "select"
@@ -233,13 +233,14 @@ var lab_depth = 1
 var lab_role = 0
 var lab_enemy = 0
 var lab_items := []
+var lab_pocket := 0
 
-func picker(options,index,x,action):
+func picker(options,index,x,action,y=139):
 	var opt = OptionButton.new()
 	for option in options:
 		opt.add_item(option)
 	opt.selected = index
-	opt.position = Vector2(x,139)
+	opt.position = Vector2(x,y)
 	opt.size = Vector2(343,45)
 	opt.item_selected.connect(action)
 	panel.add_child(opt)
@@ -262,6 +263,8 @@ func open_lab():
 	panel.add_child(bg)
 	text_at("Developer lab",78,36,39)
 	text_at("No checkpoint or Records writes. Choose one active relic and any passives.",80,95,16,GOLD)
+	var pockets = ["Empty pocket"]+game.omens.GLYPHS.keys().map(func(t):return ("Tarot   /   " if t in game.omens.CARDS else "Rune   /   ")+t)
+	picker(pockets,lab_pocket,840,func(j):lab_pocket=j,56)
 	picker(game.DEPTHS,lab_depth-1,80,func(j):lab_depth=j+1)
 	picker(NAMES,lab_role,460,func(j):lab_role=j)
 	picker(["Full floor"]+lab_options().slice(1).map(func(t):return game.ledger.Catalog.title(t) if t in game.ledger.beasts else t),lab_enemy,840,func(j):lab_enemy=j)
@@ -297,6 +300,7 @@ func open_lab():
 
 func clear_lab():
 	lab_items.clear()
+	lab_pocket = 0
 	open_lab()
 
 func lab_pick(on,key,boxes):
@@ -310,11 +314,12 @@ func lab_pick(on,key,boxes):
 		lab_items.erase(key)
 
 func lab_options():
-	return [""]+preload("switchboard.gd").TITLES+["Locked Vault"]+game.ledger.beasts
+	return [""]+preload("switchboard.gd").TITLES+game.Plan.LAB_ROOMS+game.ledger.beasts
 
 func run_lab():
 	var tests = lab_options()
-	game.start_lab(lab_role,lab_depth,tests[lab_enemy],lab_items.duplicate())
+	var pocket = "" if lab_pocket==0 else game.omens.GLYPHS.keys()[lab_pocket-1]
+	game.start_lab(lab_role,lab_depth,tests[lab_enemy],lab_items.duplicate(),pocket)
 
 var audio_origin := ""
 
@@ -386,6 +391,15 @@ func settings_panel():
 	limit.selected = settings.CAPS.find(settings.values.cap)
 	limit.item_selected.connect(func(i):settings.change(settings.CAPS[i],"cap",game))
 	panel.add_child(limit)
+	text_at("3D scale",911,517,18)
+	var resolution = OptionButton.new()
+	resolution.position = Vector2(1020,508)
+	resolution.size = Vector2(154,42)
+	for percent in settings.SCALES:
+		resolution.add_item(str(percent)+"%")
+	resolution.selected = settings.SCALES.find(settings.values.scale)
+	resolution.item_selected.connect(func(i):settings.change(settings.SCALES[i],"scale",game))
+	panel.add_child(resolution)
 	button("Back",80,582,205,close_audio,true)
 	button("Test SFX",305,582,205,game.score.effect.bind("item"))
 	button("Reset settings",931,582,246,reset_options)

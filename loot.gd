@@ -7,7 +7,13 @@ const IRON := "624334"
 static func build(parent:Node3D,kind:String) -> Node3D:
 	var root := M.pivot(parent,0,0,0)
 	root.set_meta("kind",kind)
-	if kind == "Key":
+	if kind=="Bomb":
+		var shell = M.pivot(root,0,0.42,0)
+		M.part(shell,"323348",0,0,0,0.33,0.33,0.33)
+		M.box(shell,"bd9164",0,0.28,0,0.25,0.17,0.25)
+		M.box(shell,"fff2aa",0.05,0.49,0,0.055,0.26,0.055).rotation.z = -0.5
+		M.part(shell,"ffa345",0.12,0.61,0,0.077,0.077,0.077,1.5)
+	elif kind == "Key":
 		_key(root)
 	elif kind in ["Coin","Heart"]:
 		var drop := Pickup.new()

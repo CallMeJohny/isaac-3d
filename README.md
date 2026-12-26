@@ -2,7 +2,7 @@
 
 ![Marrowwake main menu with the Penitent](title.png)
 
-**A first-person roguelite for Godot 4.8** · 9 depths · 9 playable vessels · 6 puzzle types
+**A first-person roguelite for Godot 4.8** · 9 depths · 9 playable vessels · 102 relics · 18 pocket items · 6 puzzle types
 
 Descend from the Hollow House into a living brain and a hospital caught in a dream. Experiment with relics, find secret chambers and learn to dodge your own attacks.
 
@@ -23,14 +23,23 @@ Use **F9** at the main menu to try any depth, creature, puzzle or relic combinat
 
 ## What's new
 
+| Library | Shop |
+| --- | --- |
+| ![Two books in the Library](docs/screenshots/library.jpg) | ![Discounted relics at the market](docs/screenshots/shop.jpg) |
+| Choose one of two books. Try Hunter Folio to lance every exposed enemy. | Spend coins on a relic, buy a spare bomb or pay to change the stock. |
+
+- **30 more relics** include four active books and five bomb upgrades. Combine Prism Shell, Spring Nail and Briar Hook to bank a shot twice and release two piercing shards on the first rebound.
+- **Nine tarot cards and nine runes** share one pocket. Try The Moon to reach a cracked wall with a bomb, or save Etching until you have two keys and two bombs.
+- **Room rewards** appear after victory. Marked enemies can carry a bonus pickup. Press **B** to plant a bomb and **E** to open a chest.
+
 - **Wayfinder, Conduit and Lucid** each have a new skill and an unlock objective. The vessel screen tracks your progress.
 - **Six new enemies** join the last two floors, from a shielded Glia to a Scanner that marks the ground before it strikes.
 - **The Scales and The Vigil** turn an open chamber into a balance puzzle or a timed test of movement.
 - **Seven angel gifts and five devil deals** change how you fire, defend yourself and recharge skills.
 
-## Audio
+## Settings and audio
 
-Open **Settings** from the main menu or pause screen to set Master, Music and SFX. Adjust sensitivity, invert Y, field of view, head motion, crosshair size, shot and hit flashes, fullscreen, VSync and frame rate there too. **F8** mutes music or restores its previous level. Settings are stored separately from checkpoints in `user://audio.cfg` and `user://view.cfg`.
+Open **Settings** from the main menu or pause screen to set Master, Music and SFX. Adjust sensitivity, invert Y, field of view, head motion, crosshair size, shot and hit flashes, fullscreen, VSync and frame rate there too. Lower **3D scale** to render the world at 85%, 70% or 55% while keeping the interface at full resolution. **F8** mutes music or restores its previous level. Settings are stored separately from checkpoints in `user://audio.cfg` and `user://view.cfg`.
 
 | Location | Music |
 | --- | --- |
@@ -54,7 +63,7 @@ The original arrangements use guitar hits from [MusicRadar SampleRadar](https://
 
 ## The descent
 
-Each run has nine depths, each with 14 connected rooms and one guardian. A secret room and a shrine can expand the map. Follow the skull to the boss. On the first eight floors, defeating the guardian opens a hatch in the center of the room. Step into the shaft to fall to the next floor. If you were already standing on the hatch, step off it first. The Last Pulse opens the way to The Cortex. Dodge the positions marked by The Synapse. The Sleeping Ward ends with a duel against a reflection of your chosen vessel. It mirrors movement and answers shots after a short delay.
+Each run has nine depths, each with 14 base rooms including a guardian. The generator rolls independently for a Library (30%) and a Challenge Room (50%). A secret room and a shrine can expand the map further. Follow the skull to the boss. On the first eight floors, defeating the guardian opens a hatch in the center of the room. Step into the shaft to fall to the next floor. If you were already standing on the hatch, step off it first. The Last Pulse opens the way to The Cortex. Dodge the positions marked by The Synapse. The Sleeping Ward ends with a duel against a reflection of your chosen vessel. It mirrors movement and answers shots after a short delay.
 
 Each floor starts in a safe room with open doors. By default, defeating one of the first eight guardians gives a 35% chance of an Angel Room, a 35% chance of a Devil Room and a 30% chance of neither. The result persists on return. Leave the shrine through the skull door to reach the hatch.
 
@@ -89,6 +98,7 @@ In the Cortex, look for Axon volleys, Coil charges and spinning Glia shields. In
 | F9 in the main menu | Open Developer lab |
 | Space | Jump |
 | E | Take or swap a card, rune or relic, or purchase an offer |
+| B | Plant a bomb at your feet. Leave the warning ring before the 1.65-second fuse runs out. |
 | F | Use the card or rune in your pocket |
 | Q | Use the selected active relic |
 | M | Toggle the full map and pause combat |
@@ -106,15 +116,27 @@ Each newly generated floor has a consumable in the entrance and two more in room
 | The Chalice | Recover two hearts |
 | The Bastion | Resist damage for five seconds |
 | The Locksmith | Gain two keys |
+| The Tower | Gain three bombs |
+| Justice | Gain a coin, a key and a bomb |
+| The Magician | Recharge the equipped active relic |
+| The Moon | From a cleared room, travel to the unopened crack and gain a bomb |
+| The Sun | Recover one heart and scorch exposed foes |
+| Wheel of Fortune | Gain two to five coins |
 | Stillness | Freeze enemies and hostile shots for five seconds |
 | Absolution | Lift the current curse |
 | Reversal | Turn hostile projectiles back on nearby foes |
+| Splinter | Fire eight seeking shards |
+| Pestilence | Poison foes for four seconds |
+| Gale | Reset the vessel skill cooldown |
+| Mirrorwake | Reflect hostile shots for four seconds |
+| Passage | Blink to a safe spot in combat |
+| Etching | Copy up to two keys and two bombs from your inventory |
 
 ## Records and vessels
 
 ![Choose a vessel and see unlock progress](docs/screenshots/vessels.jpg)
 
-Open **Records** from the main menu, pause screen or results. **Tab** also works during a run. Click a section or use **1–4** or **Q / E**. Hover over the grid or navigate with the arrow keys. Statistics and Achievements track the whole career. Items includes relics, cards and runes. Bestiary reveals an enemy on contact with its room and counts kills by species.
+Open **Records** from the main menu, pause screen or results. **Tab** also works during a run. Click a section or use **1–4** or **Q / E**. Hover over the grid or navigate with the arrow keys. Use the wheel or Page Up and Page Down to change item pages. Statistics and Achievements track the whole career. Items includes relics, cards and runes. Bestiary reveals an enemy on contact with its room and counts kills by species.
 
 The game retains existing totals, achievements and discoveries in `user://marrowwake-records.cfg`. On the first write it backs up an existing file with the suffix `.bak`. Earlier versions stored only the total kill count. Individual species counts and damage tracking start with this update. Milestones unlock choices. Every new run starts with the selected vessel's base values.
 
@@ -138,7 +160,27 @@ Both maps reveal visited rooms and their immediate neighbors. Gold outlines mark
 
 The shop, treasury and boss each have one ordinary entrance. Walking up to a locked shop or treasury spends one key on the first visit. The route to the boss is always accessible without spending keys.
 
-After clearing a room, look for a mint-green crack in the masonry. Shoot it to reveal a hidden chamber with a key, coins and Fossil Moon. Every fifth volley orbits you before flying out. Subsequent secret rooms offer a heart in place of another moon.
+After clearing a room, look for a mint-green crack in the masonry. Plant a bomb near it with **B**, then retreat. Bombs also break rocks and damage nearby enemies and the player. The hidden chamber contains a key, coins, a rune and Fossil Moon. Some chambers also hold a chest. Every fifth volley orbits you before flying out. Subsequent secret rooms offer a heart in place of another moon.
+
+### Risk and reward
+
+| Challenge Room | Sacrifice |
+| --- | --- |
+| ![The first wave approaches](docs/screenshots/challenge.jpg) | ![The offering seal](docs/screenshots/sacrifice.jpg) |
+| Press **E** in the circle to start three waves. Doors lock until victory. The third wave earns a gilded chest. | Walk onto the seal to trade 1 HP. Step away to reset it. At 1 HP, press **E** to confirm a lethal offering. |
+
+An offering has a 35% chance of a coin, 10% of a key, 10% of a bomb, 15% of a chest, 5% of a gilded chest and 25% of nothing. An ordinary chest contains a coin and a supply. Gilded chests hold two coins, a heart, a key and a bomb.
+
+Regular rooms pay out on clear. If you have no key on your first ordinary clear of the floor, it grants one. Otherwise, look for coins, a heart, a key, a bomb or a chest. About 12% of non-boss spawns bear a coloured mark. Each marked enemy has a 25% chance to drop its matching supply. The same mark also changes tactics.
+
+| Mark | Tactic |
+| --- | --- |
+| Red heart | Heals a wounded ally within five metres every 3.5 seconds |
+| Orange bomb | Bursts on death, damaging nearby enemies |
+| Gold coin | Adds a shot when firing a volley |
+| Cyan key | Gives nearby allies 15% faster movement |
+
+### Terrain
 
 Gold Rooms cycle through an open treasury, a raised pressure plate and twin plates guarded by spikes. Land on the amber plates to unlock the pedestal.
 
@@ -166,12 +208,16 @@ Single relics appear on the central altar. In the purple Locked Vault a hanging 
 | Room | Exchange |
 | --- | --- |
 | Crown · Gold Room | 1 key to enter, one free relic inside |
-| Coin · Shop | 1 key to enter. Three offers for 3, 5 and 7 coins. Chalice reduces each price by 2. |
-| Drop · Sacrifice | Permanently lose 2 heart containers for the run, keeping at least one |
+| Coin · Shop | 1 key to enter. Three offers for 3, 5 and 7 coins. One is discounted by 2. Chalice reduces each price by 2, down to 1. |
+| Drop · Sacrifice | Offer 1 HP for a chance at supplies or a chest |
 | Lock · Locked Vault | 1 key for a relic |
 | Heart · Rest Chamber | Recover up to 2 hearts on the first visit |
 
+The shop sells one heart for 2 coins, one bomb for 3 and one key for 4. Restocking unsold relics costs 2 coins the first time and one more on every use. Swapped relics stay put.
+
 ## Passive relics
+
+Try **Ice Mine + Spore Charge + Iron Rain** for a blast that chills and poisons survivors and scatters twelve darts. **Quiet Fuse** clears nearby hostile shots and **Powder Keg** widens the blast from 3.4 to 4.65 metres. Pair **Chill Wire** with **Rime Bell** to spread slow effects and detonate chilled foes on death.
 
 | Relic | Effect during this run |
 | --- | --- |
@@ -199,18 +245,26 @@ The middle stall carries an active relic while one remains available. You can ca
 | Sun Dial | Freeze enemies and their shots for four seconds | 2 |
 | Storm Bell | Clear hostile shots and damage exposed enemies | 2 |
 | Mercy Urn | Restore two hearts | 3 |
+| Book of Cinders | Fan out nine piercing embers | 2 |
+| Tide Codex | Return up to eight shots and reflect incoming shots for three seconds | 2 |
+| Mercy Psalm | Resist damage for 3.5 seconds | 3 |
+| Hunter Folio | Slow exposed enemies and launch a lance at each one | 2 |
 
 Mint grants two coins on activation. Aftershock adds a blast around you. Rose Quartz doubles healing from dropped hearts. Reservoir doubles the value of dropped coins.
 
 ## Save and resume
 
-One local checkpoint records the map, depth, inventory and health. Entering a room, clearing it and collecting loot after combat update the checkpoint. Saving during a fight resumes at room entry. Starting a new run overwrites the checkpoint. Death or victory ends that run. The old prototype's separate user directory is untouched.
+One local checkpoint records the map, depth, inventory and health. Entering a room, clearing it and collecting loot after combat update the checkpoint. Saving during a fight resumes at room entry or at the current challenge wave. Starting a new run overwrites the checkpoint. Death or victory ends that run. The old prototype's separate user directory is untouched.
 
 ## Developer lab
 
-Press **F9** at the main menu. Pick any depth and vessel, then choose a whole floor, a puzzle, the Locked Vault with a free key or a single enemy. Tick any combination of passive relics and one active relic. Every test includes the vessel's starting relic. Hover for descriptions. Lab progress stays in memory. Use **Esc** to return to the lab or main menu.
+Press **F9** at the main menu. Pick any depth and vessel, then choose a whole floor, a puzzle, a special room or a single enemy. The shop, library, challenge, sacrifice, secret and vault presets include test currency, bombs and a key. Tick any combination of passive relics and one active relic. Use the pocket selector to start with a specific card or rune. Every test includes the vessel's starting relic. Hover for descriptions. Lab progress stays in memory. Use **Esc** to return to the lab or main menu.
 
 ## Development
+
+- Use `godot --headless --script test_spoils.gd` to check seeded room rolls, marked enemies, shops, chests and challenge checkpoints.
+- Run `test_synergy.gd` and `test_omens.gd` with the same options for the new relic combinations, cards and runes.
+- Use `godot --resolution 1280x720 --disable-vsync --script test_duels.gd -- --challenge` for three live challenge fights at normal damage. Append `--scaled` for a 70% render scale.
 
 - Run `godot --headless --script test_dream.gd` to verify puzzle saves, character unlocks, guardians, enemies and deals.
 - Use `godot --script test_duels.gd -- --dream` for the last two boss fights with normal damage.

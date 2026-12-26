@@ -83,8 +83,6 @@ static func resolve(g,shot,hit):
 	if hit.kind=="switch":
 		g.features.shoot(g,hit.block)
 		return true
-	if hit.kind=="wall" and g.features.try_wall(g,p-hit.normal*(shot.radius+0.02)):
-		return true
 	if hit.kind=="solid" and hit.block in g.features.rocks:
 		g.features.strike(g,hit.block)
 		if shot.get("cannon",false) and hit.block in g.features.rocks:
@@ -92,10 +90,15 @@ static func resolve(g,shot,hit):
 	else:
 		g.score.effect("impact")
 	flash(g,p,hit.normal,"9aefff")
+	if "Kiln Brick" in g.items:
+		g.burst(p,2.9,g.power()*shot.get("mult",1.0)*0.32)
+		g.spark(p,Color.ORANGE_RED,0.6)
 	if shot.bounce:
-		shot.bounce = false
+		shot.bounce = shot.get("extra_bank",false)
+		shot.extra_bank = false
 		shot.v = shot.v.bounce(hit.normal)
 		shot.node.position = p+hit.normal*0.015
+		preload("synergy.gd").bank(g,shot,hit.normal)
 		if "Grave Compass" in g.items:
 			g.track(shot,-1.01,1.0)
 	elif "Mirror Seed" in g.items and not shot.get("returned",false):

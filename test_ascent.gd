@@ -34,11 +34,12 @@ func run():
 		var bosses = plan.keys().filter(func(p): return plan[p].type==6)
 		assert(bosses.size()==1)
 		var roll := i/100.0
+		var initial = plan.size()
 		var revealed = Plan.reveal_shrine(plan,bosses[0],roll)
 		assert(revealed==("angel" if roll<0.35 else ("devil" if roll<0.7 else "")))
 		var repeated = Plan.reveal_shrine(plan,bosses[0],0.0)
 		assert(repeated=="")
-		assert(plan.size()==(15 if roll<0.7 else 14))
+		assert(plan.size()==initial+int(roll<0.7))
 		assert(plan.values().any(func(c):return c.mode=="Devil Room")== (roll>=0.35 and roll<0.7))
 	game.begin(0)
 	var boss = game.dungeon.find_key(game.dungeon.values().filter(func(c):return c.type==6)[0])

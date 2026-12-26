@@ -166,11 +166,23 @@ func section(i):
 func columns():
 	return 13 if tab==2 else 10
 
+func page_start():
+	return cursor-cursor%(columns()*6)
+
+func turn_page(step):
+	var count = gifts.size() if tab==2 else beasts.size()
+	var size = columns()*6
+	if count>size:
+		cursor = posmod(page_start()+step*size,ceili(float(count)/size)*size)
+		canvas.queue_redraw()
+
 func key_input(key):
 	if key in [KEY_1,KEY_2,KEY_3,KEY_4]:
 		section(key-KEY_1)
 	elif key in [KEY_Q,KEY_E]:
 		section(tab+(-1 if key==KEY_Q else 1))
+	elif tab>=2 and key in [KEY_PAGEUP,KEY_PAGEDOWN]:
+		turn_page(1 if key==KEY_PAGEDOWN else -1)
 	elif tab>=2:
 		var delta = {KEY_LEFT:-1,KEY_RIGHT:1,KEY_UP:-columns(),KEY_DOWN:columns()}.get(key,0)
 		cursor = posmod(cursor+delta,gifts.size() if tab==2 else beasts.size())
@@ -179,6 +191,10 @@ func key_input(key):
 func point(event):
 	if not showing:
 		return
+	if event is InputEventMouseButton and event.pressed and tab>=2:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			turn_page(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
+			return
 	var click = event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
 	if not click and not event is InputEventMouseMotion:
 		return
@@ -191,7 +207,7 @@ func point(event):
 			section(floori((p.x-86)/277))
 			return
 	if tab>=2 and Rect2(89,190,690,414).has_point(p):
-		var idx = floori((p.x-89)*columns()/690)+columns()*floori((p.y-190)/69)
+		var idx = page_start()+floori((p.x-89)*columns()/690)+columns()*floori((p.y-190)/69)
 		if idx<(gifts.size() if tab==2 else beasts.size()):
 			cursor = idx
 			canvas.queue_redraw()
@@ -200,14 +216,14 @@ func thumbnail(title):
 	var id = names.find(title)
 	var art := AtlasTexture.new()
 	art.atlas = ICONS
-	art.region = Rect2((id%12)*112,floori(id/12.0)*112,112,112)
+	art.region = Rect2((id%14)*112,floori(id/14.0)*112,112,112)
 	return art
 
 func icon(title,pos,size,known=true,target=canvas):
 	var id = names.find(title)
 	if id<0:
 		return
-	var src = Rect2((id%12)*112,floori(id/12.0)*112,112,112)
+	var src = Rect2((id%14)*112,floori(id/14.0)*112,112,112)
 	var rect = Rect2(pos-Vector2.ONE*size/2,Vector2.ONE*size)
 	target.draw_texture_rect_region(ICONS,rect,src,Color.WHITE if known else Color.BLACK)
 
@@ -250,14 +266,18 @@ func _paint():
 			_bar(Rect2(p.x-147,p.y+26,294,3),minf(1,float(record[b[0]])/b[1]),GOLD if done else BLOOD)
 	else:
 		grid()
-	_label("Q / E    Sections        Arrow keys    Inspect        Tab / Esc    Close",Vector2(640,648),990,16,MUTED)
+	var controls = "Q / E    Sections        Arrow keys    Inspect        Tab / Esc    Close"
+	if tab==2 and gifts.size()>columns()*6:
+		controls = "Page %d / %d      Wheel or PgUp / PgDn        "%[1+floori(cursor/(columns()*6.0)),ceili(gifts.size()/(columns()*6.0))]+controls
+	_label(controls,Vector2(640,648),1100,16,MUTED)
 
 func grid():
 	var list = gifts if tab==2 else beasts
 	var known = record.found if tab==2 else record.bestiary
-	for i in list.size():
+	var first = page_start()
+	for i in range(first,mini(list.size(),first+columns()*6)):
 		var w = 690.0/columns()
-		var p = Vector2(89+(i%columns()+0.5)*w,224+floori(float(i)/columns())*69)
+		var p = Vector2(89+(i%columns()+0.5)*w,224+floori(float(i-first)/columns())*69)
 		var r = Rect2(p-Vector2(w*0.45,31),Vector2(w*0.9,62))
 		canvas.draw_rect(r,Color("763345") if i==cursor else Color("392a34"))
 		if i==cursor:

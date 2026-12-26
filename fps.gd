@@ -63,9 +63,40 @@ var recharge := 0
 var sun_time := 0.0
 var stalls := {}
 var features = preload("room_features.gd").new()
-const ROOM_LIGHTS := {"Locked Vault":"d2a3ff","Secret Room":"83ffdb","Angel Room":"fff3cb","Devil Room":"ff794e","Sacrifice":"e79890","Gold Room":"ffd68d","Shop":"ffe5bd"}
+const ROOM_LIGHTS := {"Challenge Room":"ff8357","Library":"99eaff","Locked Vault":"d2a3ff","Secret Room":"83ffdb","Angel Room":"fff3cb","Devil Room":"ff794e","Sacrifice":"e79890","Gold Room":"ffd68d","Shop":"ffe5bd"}
 const TITLES = ["Ossuary","Hall of Thorns","Slaughterhouse","Sunken Chapel","Ash Temple","Gallows"]
+const Synergy = preload("synergy.gd")
 const GIFTS_FPS = {
+	"Book of Cinders":"Q   Loose a fan of nine piercing embers",
+	"Tide Codex":"Q   Return up to eight shots and reflect for 3s",
+	"Mercy Psalm":"Q   Become invulnerable for 3.5 seconds",
+	"Hunter Folio":"Q   Slow exposed foes and fire a lance at each",
+	"Prism Shell":"A first bounce fans out two smaller shards",
+	"Spring Nail":"Rebound twice before a shot expires",
+	"Kiln Brick":"Shots scorch nearby foes on striking terrain",
+	"Briar Hook":"Shots bounce once and pierce after rebounding",
+	"Bell Glass":"Bounce once, gaining speed and force on rebound",
+	"Powder Keg":"Bomb blast radius expands to 4.65 m",
+	"Iron Rain":"Bombs scatter a ring of twelve shots",
+	"Quiet Fuse":"Bombs silence hostile shots beyond the blast",
+	"Ice Mine":"Bombs chill foes in and around the blast",
+	"Spore Charge":"Poison foes near bomb blasts for six seconds",
+	"Backbite":"Fire an extra shot behind you",
+	"Hollow Reed":"Every fourth volley adds two seeking flank darts",
+	"Coil Clock":"Every fifth volley in combat hastens your skill",
+	"Spindle":"Every third volley adds two orbiting shots",
+	"Wax Spine":"Pierce an extra foe and briefly slow each hit",
+	"Salt Scab":"Poison briefly. Hitting a poisoned foe deals splash damage",
+	"Chill Wire":"Slow other foes within four metres of each hit",
+	"Moth Wing":"Pierce once more and seek another target",
+	"Viper Egg":"Shots poison foes already at half life or below",
+	"Ash Tail":"A fallen foe sends a dart to the next living one",
+	"Rime Bell":"Chill every third volley. Slowed foes burst on death",
+	"Snare Pin":"Every fourth volley homes in on nearby foes",
+	"Last Word":"At two HP or less shots pierce all targets",
+	"Counterseal":"Using an active relic reflects shots for 2s",
+	"Ruby Wake":"Take a hit to slow all exposed foes for 2s",
+	"Panic Veil":"Reflect incoming shots for 1.5s after being hurt",
 	"Second Heart":"Gain three full heart containers for this run",
 	"Vital Sight":"Reveal health bars above visible enemies",
 	"Mouse Tail":"Shrink by 22% for a smaller target and lower view",
@@ -146,6 +177,7 @@ var story = preload("prologue.gd").new()
 var history := []
 var lab := false
 var lab_enemy := ""
+var lab_pocket := ""
 var lab_depth := 1
 var lab_items := []
 var skill_left := 0.0
@@ -164,6 +196,8 @@ var map_ui = preload("atlas.gd").new()
 var dungeon := {}
 var coins := 0
 var keys := 0
+var bombs := 1
+var spoils = preload("spoils.gd").new()
 var loot_nodes := []
 var requested := false
 var entry := Vector2i.ZERO
@@ -271,17 +305,32 @@ func start_story(index):
 	menu.visible = false
 	story.start(0,begin.bind(index))
 
-func start_lab(index,floor_num,enemy,gear):
+func start_lab(index,floor_num,enemy,gear,pocket=""):
 	lab = true
 	lab_depth = floor_num
 	lab_enemy = enemy
 	lab_items = gear
+	lab_pocket = pocket
 	begin(index)
+	if pocket in omens.GLYPHS:
+		omens.pocket = pocket
+		collect(pocket)
+		refresh()
 	for item in gear:
 		if item not in items:
 			receive(item)
-	if enemy=="Locked Vault":
-		here = dungeon.keys().filter(func(p):return dungeon[p].mode=="Locked Vault")[0]
+	if enemy in Plan.LAB_ROOMS:
+		var locate = func(p):return dungeon[p].mode==enemy
+		if enemy in Plan.BONUS and not dungeon.keys().any(locate):
+			Plan.annex(dungeon,enemy,158,GIFTS_FPS.keys())
+		if enemy=="Secret Room":
+			var host = dungeon.keys().filter(func(p):return dungeon[p].has("crack"))[0]
+			Plan.expose(dungeon,host,items)
+		if not dungeon.keys().any(locate):
+			return
+		here = dungeon.keys().filter(locate)[0]
+		coins += 20
+		bombs += 3
 		room = dungeon[here].type
 		keys += 1
 		chamber()
@@ -344,6 +393,7 @@ func begin(index,data={}):
 	selected = data.get("selected","")
 	recharge = data.get("recharge",data.get("charges",{}).get(selected,0))
 	keys = data.get("keys",0)
+	bombs = data.get("bombs",1)
 	here = data.get("here",Vector2i.ZERO)
 	entry = data.get("entry",Vector2i.ZERO)
 	if data.has("plan"):
@@ -400,7 +450,7 @@ func unpause():
 
 func restart():
 	if lab:
-		start_lab(role,lab_depth,lab_enemy,lab_items)
+		start_lab(role,lab_depth,lab_enemy,lab_items,lab_pocket)
 	else:
 		begin(role)
 
@@ -427,6 +477,7 @@ func update_doors(opened: bool, lobby := false):
 	architecture.doors(exits,opened,icons)
 
 func chamber(lobby=false):
+	spoils = preload("spoils.gd").new()
 	features = preload("room_features.gd").new()
 	if arena:
 		arena.free()
@@ -523,17 +574,40 @@ func chamber(lobby=false):
 	if cell.mode!="":
 		if cell.mode=="Rest Chamber" and not cell.done:
 			hp = mini(cap,hp+(2 if "Mending" in items else 1))
-		if not cell.get("challenge",0):
+		if mode=="Challenge Room":
+			cell.done = cell.stage in [0,4]
+		elif not cell.get("challenge",0):
 			cell.done = true
 		if mode=="Devil Room":
 			preload("infernal.gd").shrine(arena)
-		elif mode!="Angel Room":
+		elif mode not in ["Angel Room","Library","Challenge Room"]:
 			preload("sanctum.gd").build(arena,cell.mode,cell.altar)
+	spoils.decorate(self,cell)
 	omens.enter(architecture.get_child(0).environment)
 	features.setup(self,cell)
 	var wave = [] if cell.done or features.puzzle else Enc.wave(depth,room,cell.get("variant",room))
 	if lab and cell.has("lab_wave") and not cell.done:
 		wave = cell.lab_wave
+	if mode=="Challenge Room" and not cell.done:
+		wave = spoils.wave(self,cell)
+		for drop in cell.drops:
+			spawn_loot(drop[0],drop[1],false)
+	spawn_wave(wave)
+	map_ui.discover(dungeon,here)
+	score.enter_room(depth,mode,room==6 and not cell.done)
+	if cell.done:
+		open_gates(true)
+		refresh()
+	remember()
+	hint = DEPTHS[depth-1]+"    •    M   Map" if here==Vector2i.ZERO else (cell.mode if cell.mode else TITLES[room-1])
+	if depth>=8 and not cell.done and room==6:
+		hint = "The Synapse   /   Leave the marked memories" if depth==8 else "My reflection   /   "+V.NAMES[role]
+	if features.board and not cell.done:
+		hint = features.board.TITLES[cell.pattern]
+	hint_until = elapsed+3.0
+	refresh()
+
+func spawn_wave(wave):
 	var spawn_blocks = obstacles.duplicate()
 	for hazard in features.hazards:
 		spawn_blocks.append_array(hazard.get("cells",[hazard.pos]))
@@ -552,24 +626,13 @@ func chamber(lobby=false):
 		elif kind in ["sentry","kiln","marrow","guard"]:
 			life *= 1.45
 		foes.append({node=n,k=kind,hp=life,max_hp=life,warned=false,vulnerable=kind not in ["sentry","burrower"],r=Enc.radius(kind),timer=randf_range(1.4,3.4),slow=0.0,poison=0.0,heading=Vector3.ZERO})
-	map_ui.discover(dungeon,here)
-	score.enter_room(depth,mode,room==6 and not cell.done)
-	if cell.done:
-		open_gates(true)
-		refresh()
-	remember()
-	hint = DEPTHS[depth-1]+"    •    M   Map" if here==Vector2i.ZERO else (cell.mode if cell.mode else TITLES[room-1])
-	if depth>=8 and not cell.done and room==6:
-		hint = "The Synapse   /   Leave the marked memories" if depth==8 else "My reflection   /   "+V.NAMES[role]
-	if features.board and not cell.done:
-		hint = features.board.TITLES[cell.pattern]
-	hint_until = elapsed+3.0
-	refresh()
+		spoils.carrier(self,foes.back(),i)
 
 func remember():
 	ledger.add("depth",depth)
 	ledger.persist()
 	checkpoint = {depth=depth,cap=cap,seconds=elapsed,xp=xp,role=role,room=room,items=items.duplicate(),order=arsenal.duplicate(),hp=hp,kills=kills,volleys=volleys,here=here,entry=entry,coins=coins,keys=keys,plan=dungeon.duplicate(true)}
+	checkpoint.bombs = bombs
 	checkpoint.dealt = dealt
 	checkpoint.taken = taken
 	checkpoint.history = history.duplicate()
@@ -641,7 +704,7 @@ func refresh():
 			if dungeon[p].type==6:
 				seals += 1
 	map_ui.show_plan(cam.rotation.y,state=="map")
-	purse.text = ("LAB    /    " if lab else "")+"%s\nCoins  %d    Keys  %d" % [DEPTHS[depth-1],coins,keys]
+	purse.text = ("LAB    /    " if lab else "")+"%s\nCoins  %d    Keys  %d    B  %d" % [DEPTHS[depth-1],coins,keys,bombs]
 	if selected!="":
 		var remaining = recharge
 		var status := "Ready"
@@ -693,6 +756,9 @@ func _input(e):
 			if e.keycode==KEY_ESCAPE:
 				menu.close_audio()
 				get_viewport().set_input_as_handled()
+			return
+		if state=="play" and e.physical_keycode==KEY_B:
+			spoils.plant(self)
 			return
 		if state=="play" and e.physical_keycode==KEY_F:
 			omens.use(self)
@@ -815,6 +881,11 @@ func use_active():
 			if hp>=cap:
 				return
 			hp = mini(cap,hp+2)
+		_:
+			if not Synergy.cast(self):
+				return
+	if "Counterseal" in items:
+		reflect = maxf(reflect,2.0)
 	if "Mint" in items:
 		coins += 2
 	if "Aftershock" in items:
@@ -841,6 +912,13 @@ func hit(amount):
 	guard = 1.2 if "Sinew" in items else 0.73
 	wash.color.a = 0.0042*settings.values.flash
 	score.effect("hurt")
+	if "Panic Veil" in items:
+		reflect = maxf(reflect,1.5)
+	if "Ruby Wake" in items:
+		for e in foes:
+			if e.vulnerable:
+				e.slow = maxf(e.slow,2.0)
+				spark(e.node.position,Color.CRIMSON,0.65)
 	if "Black Crown" in items and hp>0:
 		for j in 12:
 			launch(cam.position,Vector3.FORWARD.rotated(Vector3.UP,j*TAU/12)*19,0.82,{"child":true})
@@ -851,6 +929,7 @@ func blast(repeat=false):
 	if not repeat:
 		cooldown = 1.0/rate()
 		volleys += 1
+		Synergy.volley(self)
 		if "Dawn Lance" in items and volleys%3==0:
 			special_shot(0,1.48,{"lance":true})
 		if "Hellmouth" in items and volleys%4==0:
@@ -876,6 +955,10 @@ func blast(repeat=false):
 		var goal = cam.position+forward*10.0+cam.basis.x*a*0.28
 		var velocity = start.direction_to(goal)*(19 if "Clot" in items else 26)*(1.4 if "Red Lens" in items else 1.0)
 		var shot = launch(start,velocity,1.0,{})
+		if "Snare Pin" in items and volleys%4==0:
+			shot.seek = true
+		if "Rime Bell" in items and volleys%3==0:
+			shot.chill = true
 		if "Fossil Moon" in items and volleys%5==0:
 			shot.orbit = 0.48
 			shot.phase = float(a)
@@ -896,7 +979,8 @@ func launch(start,velocity,multiplier,flags):
 		n.scale *= 1.65
 	if flags.get("child",false):
 		n.scale *= 0.68
-	var shot = {node=n,v=velocity,targets=[],bounce="Ricochet" in items or "Grave Compass" in items,
+	var bank = "Ricochet" in items or "Grave Compass" in items or "Prism Shell" in items or "Briar Hook" in items or "Bell Glass" in items
+	var shot = {node=n,v=velocity,targets=[],bounce=bank or "Spring Nail" in items,extra_bank="Spring Nail" in items,
 		origin=start,life=4.0,mult=multiplier,cannon=cannon,base_scale=n.scale.x}
 	shot.merge(flags)
 	bolts.append(shot)
@@ -907,7 +991,7 @@ func track(shot,threshold,turn):
 	var dir = shot.v.normalized()
 	var pos = shot.node.position
 	for f in foes:
-		if not f.vulnerable or f.node in shot.targets:
+		if f.hp<=0 or not f.vulnerable or f.node in shot.targets:
 			continue
 		var delta = f.node.position+Vector3.UP*f.r-pos
 		if delta.normalized().dot(shot.v.normalized())>threshold and delta.length_squared()<best:
@@ -915,7 +999,10 @@ func track(shot,threshold,turn):
 			dir = delta.normalized()
 	if best<INF:
 		shot.v = shot.v.lerp(dir*shot.v.length(),turn)
-		shot.node.look_at(pos+shot.v)
+		if shot.v.is_zero_approx():
+			shot.v = dir*22
+		if not shot.v.is_zero_approx():
+			shot.node.look_at(pos+shot.v,Vector3.RIGHT if absf(shot.v.normalized().y)>0.99 else Vector3.UP)
 
 func advance_bolts(dt):
 	for e in foes:
@@ -965,27 +1052,30 @@ func advance_bolts(dt):
 			var e = contact[1]
 			p = prev+step*contact[0]
 			shot.targets.append(e.node)
-			blocked = shot.targets.size()>=(3 if "Thorn" in items else 1)+int("Needle" in items)
-			if shot.get("lance",false):
+			var pierce = (3 if "Thorn" in items else 1)+int("Needle" in items)+int("Wax Spine" in items)+int("Moth Wing" in items)
+			blocked = shot.targets.size()>=pierce
+			if shot.get("lance",false) or ("Last Word" in items and hp<=2):
 				blocked = false
 			var damage = power()*shot.get("mult",1.0)*(1.0+0.27*(swell-1.0))
 			if "Forked Tongue" in items and not shot.get("child",false) and not shot.get("forked",false):
 				shot.forked = true
 				for sign_x in [-1,1]:
-					var dart = launch(p,shot.v.rotated(Vector3.UP,sign_x*0.39),0.45,{"child":true})
-					dart.targets.append(e.node)
+					var dart = Synergy.fragment(self,shot,p,shot.v.rotated(Vector3.UP,sign_x*0.39),0.45)
 					if "Chain" in items:
 						track(dart,-0.25,1.0)
 			if "Executioner" in items and e.hp<0.2*e.max_hp:
 				damage *= 2
 			if "Deadeye" in items and p.distance_to(shot.origin)>8:
 				damage *= 1.65
+			Synergy.contact(self,e,shot,p,damage)
 			if "Hoarfrost" in items:
-				e.slow = 2
+				e.slow = maxf(e.slow,2.0)
 			if "Chain" in items:
 				for f in foes:
 					if f!=e and f.vulnerable and f.node.position.distance_to(p)<5:
 						wound(f,damage*0.65)
+						if e.slow>0:
+							f.slow = maxf(f.slow,e.slow*0.75)
 						var arc = Node3D.new()
 						arena.add_child(arc)
 						Flesh.link(arc,p,f.node.position+Vector3.UP*f.r,0.035,"8bfaff")
@@ -999,7 +1089,7 @@ func advance_bolts(dt):
 					damage *= 1.35
 				e.slow = maxf(e.slow,1.4)
 			if "Bile" in items or "Hemlock" in items:
-				e.poison = (2 if "Bile" in items else 0)+(3 if "Hemlock" in items else 0)
+				e.poison = maxf(e.poison,(2 if "Bile" in items else 0)+(3 if "Hemlock" in items else 0))
 				spark(e.node.position,Color.GREEN_YELLOW,0.5)
 			wound(e,damage)
 			if e.k in ["moth","wasp","beetle","slug","warden"]:
@@ -1041,6 +1131,7 @@ func advance_bolts(dt):
 	for e in foes.duplicate():
 		if e.hp<=0:
 			kills += 1
+			Synergy.death(self,e)
 			var award = depth*(100 if e.k in BOSSES else 10)
 			xp += award
 			ledger.encounter(e.k,true)
@@ -1059,16 +1150,11 @@ func advance_bolts(dt):
 				for f in foes:
 					if f.node.position.distance_to(e.node.position)<4:
 						f.poison = maxf(f.poison,3)
-			var loot_pos = Vector3(e.node.position.x,0,e.node.position.z)
-			if room==6 and depth<DEPTHS.size() and loot_pos.length()<2.4:
-				loot_pos = (loot_pos.normalized() if loot_pos else Vector3.FORWARD)*2.4
-			var drop = randf()
-			if kills==2 or (kills>2 and drop<0.10):
-				spawn_loot(loot_pos,"Key")
-			elif kills==1 or drop<0.54:
-				spawn_loot(loot_pos,"Coin")
-			elif drop<0.65:
-				spawn_loot(loot_pos,"Heart")
+			if e.get("cargo","")=="Bomb":
+				burst(e.node.position,3.8,7.0+depth)
+				spark(e.node.position+Vector3.UP*0.5,Color("ff903e"),2.4)
+			if e.get("yields",false):
+				spawn_loot(e.node.position*Vector3(1,0,1),e.cargo)
 			if "Leech" in items and kills%15==0:
 				hp = mini(cap,hp+1)
 			if kills%8==0:
@@ -1277,6 +1363,7 @@ func _physics_process(dt):
 			blast(true)
 	advance_bolts(dt)
 	var feet = Vector3(cam.position.x,0,cam.position.z)
+	spoils.tick(self,feet,dt)
 	features.tick(self,feet,dt)
 	if features.fall_time>0:
 		if hp<=0:
@@ -1307,6 +1394,8 @@ func _physics_process(dt):
 		if entry_delay>0 or sun_time>0:
 			keep_view_clear(e,feet)
 			continue
+		if e.get("cargo","")=="Heart":
+			spoils.mend(self,e,dt)
 		var flying = e.k in ["moth","wasp"]
 		var v = dir*(2.45 if e.k=="wasp" else 1.85)
 		var count = 0
@@ -1343,9 +1432,14 @@ func _physics_process(dt):
 		if contact and delta.length()<body_clearance(e)+0.1 and (altitude<1 or flying or e.k in BOSSES):
 			hit(1)
 			v = -dir*0.4
+		var rally = false
 		for other in foes:
+			if other!=e and other.get("cargo","")=="Key" and other.node.position.distance_squared_to(n.position)<25:
+				rally = true
 			if other!=e and other.node.position.distance_to(n.position)<1.5:
 				v += other.node.position.direction_to(n.position)*2.1
+		if rally:
+			v *= 1.15
 		v.y = 0
 		if e.slow>0:
 			v *= 0 if "Hoarfrost" in items and e.slow>1.68 else 0.52
@@ -1361,6 +1455,8 @@ func _physics_process(dt):
 				e.delay = 0.62 if e.hp>e.max_hp*0.5 else 0.42
 				e.aim = feet+Vector3.UP
 				e.node.get_node("Halo").scale = Vector3.ONE*1.35
+		if count>0 and e.get("cargo","")=="Coin":
+			count += 1
 		if count>0 and e.k in ["synapse","reflection"]:
 			preload("dream.gd").volley(self,e,feet,count)
 		elif count>0:
@@ -1398,6 +1494,11 @@ func _physics_process(dt):
 		if lab and dungeon[here].has("lab_wave"):
 			finish("Test clear   /   "+ledger.Catalog.title(lab_enemy))
 			return
+		var cleared = dungeon[here]
+		if cleared.mode=="Challenge Room" and cleared.stage in [1,2]:
+			spoils.next_wave(self,cleared)
+			return
+		spoils.clear(self,cleared)
 		var reveal := ""
 		if room==6 and depth<DEPTHS.size():
 			reveal = Plan.reveal_shrine(dungeon,here,randf(),items)
@@ -1444,13 +1545,8 @@ func fire_hostile(origin: Vector3,target: Vector3,kind: String,count: int):
 		shots.append({node=ball,v=velocity})
 
 func spawn_loot(pos,kind,record=true):
-	for hazard in features.hazards:
-		if features.Hazards.contains(hazard,pos,0.65):
-			for i in 32:
-				pos = pos.move_toward(Vector3.ZERO,0.42)
-				if not features.hazards.any(func(h):return features.Hazards.contains(h,pos,0.65)):
-					break
-			break
+	if record:
+		pos = spoils.reward_point(self,pos)
 	var n = Loot.build(arena,kind)
 	n.position = pos
 	loot_nodes.append(n)
@@ -1465,7 +1561,8 @@ func shop_cost(index: int) -> int:
 		return dungeon[here].stock[index].cost
 	if dungeon[here].stock[index].cost==0:
 		return 0
-	return maxi(1,dungeon[here].stock[index].cost-(2 if "Chalice" in items else 0))
+	var sale = 2 if dungeon[here].get("sale",-1)==index else 0
+	return maxi(1,dungeon[here].stock[index].cost-sale-(2 if "Chalice" in items else 0))
 
 func auto_buy(index: int) -> bool:
 	return can_buy(index) and shop_cost(index)>0
@@ -1479,7 +1576,9 @@ func offer_price(index: int) -> String:
 	var cost := shop_cost(index)
 	if dungeon[here].mode=="Devil Room":
 		return "1 heart container" if cost==1 else "2 heart containers"
-	return str(cost) if cost else ""
+	if dungeon[here].mode=="Library":
+		return "Choose one" if not dungeon[here].get("claimed",false) else "Swap"
+	return (("SALE  " if dungeon[here].get("sale",-1)==index else "")+str(cost)) if cost else ""
 
 func affordable():
 	if dungeon[here].get("swapped",false):
@@ -1606,8 +1705,9 @@ func interact(feet):
 		point.y = 0
 		if point.distance_to(feet)>1.15 or not can_collect(n) or altitude>1.3:
 			continue
-		score.effect(String(n.get_meta("kind")).to_lower())
+		score.effect("item" if n.get_meta("kind")=="Bomb" else String(n.get_meta("kind")).to_lower())
 		match n.get_meta("kind"):
+			"Bomb": bombs += 1
 			"Key": keys += 1
 			"Coin": coins += 2 if "Reservoir" in items else 1
 			"Heart": hp = mini(cap,hp+(2 if "Rose Quartz" in items else 1))
@@ -1622,9 +1722,11 @@ func interact(feet):
 		return
 	features.wall_hint(self,feet)
 	var cell = dungeon[here]
+	if spoils.interact(self,cell,feet):
+		return
 	if omens.interact(self,cell,feet):
 		return
-	for i in stalls:
+	for i in stalls.keys():
 		var stall = stalls[i]
 		if feet.distance_to(stall.position)>=1.9:
 			continue
@@ -1632,7 +1734,18 @@ func interact(feet):
 		hint = ("E   Swap   " if shop_cost(i)==0 else ("E   Buy   " if can_buy(i) else "Not enough coins   •   "))+reward
 		if cell.mode=="Devil Room":
 			hint = ("E   Trade "+offer_price(i)+" for "+reward) if can_buy(i) else "Not enough heart containers"
+		if cell.mode=="Library":
+			hint = "E   Read "+reward+"   /   "+GIFTS_FPS[reward]
 		if requested and can_buy(i) and (not auto_run or auto_buy(i)):
+			if cell.mode=="Library":
+				cell.claimed = true
+				spoils.prompt.text = "Volume chosen"
+				for other in stalls.keys():
+					if other!=i:
+						cell.stock[other].title = ""
+						obstacles.erase(stalls[other].position+Vector3.UP*0.94)
+						stalls[other].queue_free()
+						stalls.erase(other)
 			if cell.mode=="Devil Room":
 				cap -= shop_cost(i)
 				hp = mini(cap,hp)

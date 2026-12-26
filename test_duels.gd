@@ -38,6 +38,9 @@ func run():
 	var g = Pilot.new()
 	root.add_child(g)
 	g.testing = true
+	if "--scaled" in OS.get_cmdline_user_args():
+		g.settings.change(70,"scale",g)
+	print("3D scale ",root.scaling_3d_scale)
 	print("Renderer ",RenderingServer.get_video_adapter_name()," / ",root.size)
 	var scenarios = [
 		[0,1,"puppet",[],false],
@@ -57,6 +60,11 @@ func run():
 			[6,8,"synapse",["Split","Fang","Echo","Dawn Lance","Ratchet","Wind Spur","Grace Thread","Red Oath","Frost"],true],
 			[7,9,"reflection",["Fang","Echo","Glass Choir","Hellmouth","Split","Ratchet","Grace Thread","Quicksilver","Red Oath","Ward Bell"],true],
 			[8,9,"reflection",["Fang","Chain","Clot","Echo","Twins","Red Oath","Ratchet","Vital Sight","Quicksilver","Dawn Lance"],true]]
+	if "--challenge" in OS.get_cmdline_user_args():
+		scenarios = [
+			[0,1,"Challenge Room",[],true],
+			[4,4,"Challenge Room",["Prism Shell","Spring Nail","Briar Hook","Frost","Rime Bell","Ratchet"],true],
+			[2,8,"Challenge Room",["Spindle","Wax Spine","Ash Tail","Chill Wire","Viper Egg","Salt Scab","Fang","Split"],true]]
 	for scenario in scenarios:
 		seed(41+scenario[1])
 		g.mobile = scenario[4]
@@ -68,6 +76,12 @@ func run():
 			g.chamber()
 		else:
 			g.start_lab(scenario[0],scenario[1],scenario[2],scenario[3])
+		if scenario[2]=="Challenge Room":
+			g.cam.position = Vector3.UP*g.eye_height()
+			g.requested = true
+			g.interact(Vector3.ZERO)
+			g.requested = false
+			assert(g.dungeon[g.here].stage==1)
 		assert(not g.auto_run and g.lab)
 		var timings = []
 		var draws = 0
@@ -82,6 +96,8 @@ func run():
 		timings.sort()
 		assert(timings.size()>0)
 		print("RESULT %s mobile=%s t=%.1fs hp=%d/%d taken=%d dealt=%.1f kills=%d frames=%d avg=%.1f fps p95=%.1fms draws=%d"%[g.V.NAMES[g.role]+" "+scenario[2],scenario[4],g.elapsed,g.hp,g.cap,g.taken,g.dealt,g.kills,timings.size(),1000.0*timings.size()/timings.reduce(func(a,b):return a+b),timings[int(0.95*timings.size())],draws])
+		if scenario[2]=="Challenge Room":
+			print("Challenge stage ",g.dungeon[g.here].stage," / 4 (4 = cleared)")
 		g.state = "pause"
 		await process_frame
 	for voice in g.score.players+g.score.voices:

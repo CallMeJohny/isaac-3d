@@ -1,6 +1,7 @@
 extends RefCounted
 
-const DEFAULTS = {"look":100,"fov":77,"bob":100,"flash":100,"invert":false,"fullscreen":false,"sync":true,"cap":0,"reticle":22}
+const DEFAULTS = {"look":100,"fov":77,"bob":100,"flash":100,"invert":false,"fullscreen":false,"sync":true,"cap":0,"reticle":22,"scale":100}
+const SCALES = [100,85,70,55]
 const CAPS = [0,30,60,90,120,144,165,240]
 var values = DEFAULTS.duplicate()
 var path = "user://view.cfg"
@@ -19,6 +20,8 @@ func load_options(g):
 	values.bob = clampi(values.bob,0,100)
 	values.flash = clampi(values.flash,0,100)
 	values.reticle = clampi(values.reticle,14,40)
+	if values.scale not in SCALES:
+		values.scale = 100
 	if values.cap not in CAPS:
 		values.cap = 0
 	apply(g)
@@ -26,6 +29,7 @@ func load_options(g):
 func apply(g):
 	if is_instance_valid(g.gun):
 		g.cam.fov = values.fov
+	g.get_viewport().scaling_3d_scale = values.scale/100.0
 	g.cross.add_theme_font_size_override("font_size",values.reticle)
 	if DisplayServer.get_name()=="headless" or g.testing or g.auto_run or g.photo:
 		return

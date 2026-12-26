@@ -36,7 +36,7 @@ func gallery():
 			game.here = p
 			game.room = game.dungeon[p].type
 			game.chamber()
-			game.cam.look_at(game.relic.position+Vector3.UP*1.3)
+			game.cam.look_at(Vector3.UP*0.7)
 			await shot("altar")
 			break
 	game.spawn_loot(Vector3(-0.49,0,2.1),"Key",false)
@@ -86,6 +86,20 @@ func readme(game):
 		game.ledger.toast_time = 0
 		game.refresh()
 		await preview("vigil" if row[1]=="The Vigil" else row[1].to_lower())
+	for mode in ["Library","Shop","Sacrifice","Challenge Room"]:
+		game.start_lab(0,2,mode,[])
+		game.omens.curse = ""
+		game.cam.position = Vector3(0,2.1,5.5)
+		game.cam.look_at(Vector3.UP*1.36)
+		if mode=="Shop":
+			game.cam.position = Vector3(0,4.35,5.75)
+			game.cam.look_at(Vector3.UP*0.91)
+		if mode=="Challenge Room":
+			game.requested = true
+			game.spoils.interact(game,game.dungeon[game.here],Vector3.ZERO)
+		game.ledger.toast_time = 0
+		game.refresh()
+		await preview(mode.get_slice(" ",0).to_lower())
 	for voice in game.score.players+game.score.voices:
 		voice.stop()
 	await create_timer(0.35).timeout

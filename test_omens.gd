@@ -12,6 +12,11 @@ func press(key):
 	event.pressed = true
 	game._input(event)
 
+func cast(title,allowed=true):
+	o.pocket = title
+	press(KEY_F)
+	assert(o.pocket==("" if allowed else title),title)
+
 func capture(title):
 	if "--capture" not in OS.get_cmdline_user_args():
 		return
@@ -30,6 +35,12 @@ func run():
 	seed(452)
 	game.begin(0)
 	o = game.omens
+	assert(o.CARDS.size()==9 and o.RUNES.size()==9)
+	for title in o.CARDS.keys()+o.RUNES.keys():
+		assert(not o.GLYPHS[title].is_empty() and not o.describe(title).is_empty())
+		var model = preload("omens.gd").new()
+		model.place({arena=game.arena,here=Vector2i.RIGHT},{sigil=title})
+		model.pickup.queue_free()
 	assert(o.curse=="" and o.pickup)
 	var pos = o.pickup.position
 	var initial = game.dungeon[game.here].sigil
@@ -97,9 +108,73 @@ func run():
 	assert(game.sun_time==5 and o.pocket=="")
 	game.resume_save()
 	assert(o.pocket=="")
+	assert(not game.unlocked)
+	cast("The Moon",false)
+	cast("The Magician",false)
+	game.receive("Storm Bell")
+	game.recharge = 2
+	game.skill_left = 4
+	game.keys = 0
+	game.bombs = 0
+	game.hp -= 1
+	game.remember()
+	cast("Etching",false)
+	cast("The Magician")
+	cast("Gale")
+	assert(game.skill_left==0 and game.recharge==0)
+	cast("Gale",false)
+	cast("The Tower")
+	assert(game.bombs==3)
+	var coins = game.coins
+	cast("Justice")
+	assert(game.keys==1 and game.bombs==4 and game.coins==coins+1)
+	cast("Etching")
+	assert(game.keys==2 and game.bombs==6)
+	cast("Wheel of Fortune")
+	assert(game.coins>=coins+3 and game.coins<=coins+6)
+	coins = game.coins
+	var health = game.foes[0].hp
+	cast("The Sun")
+	assert(game.foes[0].hp<health and game.hp==game.cap)
+	cast("Pestilence")
+	assert(game.foes.all(func(e):return e.poison>=4))
+	cast("Mirrorwake")
+	assert(game.reflect==4)
+	cast("Splinter")
+	assert(game.bolts.size()==8 and game.bolts.all(func(b):return b.seek and b.child))
+	before = game.cam.position
+	cast("Passage")
+	assert(game.cam.position.distance_to(before)>=5)
+	game.resume_save()
+	assert(o.pocket=="" and game.skill_left==0 and game.recharge==0)
+	assert(game.hp==game.cap and game.foes[0].hp==health)
+	assert(game.coins==coins and game.keys==2 and game.bombs==6)
+	game.here = Vector2i.ZERO
+	game.room = 1
+	game.chamber()
+	cast("Passage",false)
+	cast("Splinter",false)
+	cast("The Moon")
+	game.resume_save()
+	assert(o.pocket=="" and game.bombs==7 and game.features.wall)
+	var d = game.dungeon[game.here].crack
+	game.dungeon[game.here].done = true
+	game.chamber()
+	game.cam.position = game.features.wall.position-game.world(d)+Vector3.UP*game.eye_height()
+	press(KEY_B)
+	game.spoils.tick(game,Vector3.ZERO,2)
+	assert(game.dungeon.has(game.here+d))
+	cast("The Moon",false)
+	o.pocket = ""
+	game.enter_door(d)
+	assert(o.pickup and game.dungeon[game.here].sigil in o.RUNES)
+	press(KEY_E)
+	game.interact(o.pickup.position)
+	game.resume_save()
+	assert(o.pocket in o.RUNES and o.pickup==null)
 	for voice in game.score.players+game.score.voices:
 		voice.stop()
 	if game.score.playback:
 		await create_timer(.4).timeout
-	print("PASS: ward, keys, healing, reflection, freeze, cleansing, warning, warp, swap and resume")
+	print("PASS: 9 tarot cards, 9 runes, curse effects, swaps, combat saves and secret rewards")
 	quit()

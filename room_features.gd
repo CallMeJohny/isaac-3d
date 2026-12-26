@@ -59,12 +59,10 @@ func mark_wall(game,d):
 
 func wall_hint(game,feet):
 	if wall and wall.position.distance_to(feet)<4.0:
-		game.hint = "Cracked stone   /   Shoot the seam"
+		game.hint = "Cracked stone   /   B   Place a bomb"
 
-func try_wall(game,p):
-	if not wall or not game.unlocked or p.y>3.1 or p.y<0:
-		return false
-	if p.dot(outward)<absf(game.bounds.dot(outward)) or absf(p.dot(outward.cross(Vector3.UP)))>1.0:
+func try_wall(game,p,radius=3.4):
+	if not wall or not game.unlocked or p.distance_to(wall.position)>radius:
 		return false
 	if not game.Plan.expose(game.dungeon,game.here,game.items):
 		return false

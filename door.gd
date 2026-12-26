@@ -5,6 +5,7 @@ const IRON := Color("292431")
 const BRASS := Color("bd844c")
 const DARK := Color("180f1b")
 const COLORS := {
+	"library":"8eeaff","challenge":"ff8860",
 	"secret":"86ffce", "normal":"e2d2b9", "boss":"ff5049", "gold":"ffce35", "shop":"ffac4e",
 	"rest":"ff8fa9", "sacrifice":"eb3564", "locked":"c5aeff",
 	"angel":"a8f4ff", "devil":"ff395f", "start":"95eac3"
@@ -154,6 +155,13 @@ func mark(icon: String):
 				oval(s*.161,.053,.107,.116,DARK)
 				rect(s*.08-.018,-.35,.036,.13,DARK)
 			polygon([Vector2(0,-.045),Vector2(.065,-.145),Vector2(-.065,-.145)],DARK)
+		"library":
+			for s in [-1,1]:
+				rect(.2*s-.16,-.31,.32,.6,ink)
+				rect(.2*s-.1,.1,.2,.04,DARK)
+		"challenge":
+			for s in [-1,1]:
+				polygon([Vector2(-.34*s,-.41),Vector2(.41*s,.26),Vector2(.36*s,.42),Vector2(-.41*s,-.28)],ink)
 		"secret":
 			for size in [0.43,0.28,0.11]:
 				polygon([Vector2(0,size),Vector2(size,0),Vector2(0,-size),Vector2(-size,0)],DARK if size==0.28 else ink)

@@ -2,8 +2,9 @@ extends SceneTree
 
 var g
 var book
-const PATH = "res://.godot/records-check.cfg"
-const RUN = "res://.godot/records-check.save"
+var prefix = "res://.godot/records-preview" if "--capture" in OS.get_cmdline_user_args() else "res://.godot/records-check"
+var record_path = prefix+".cfg"
+var run_path = prefix+".save"
 
 func _initialize():
 	run.call_deferred()
@@ -15,14 +16,19 @@ func photo(title):
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.godot/qa-"+title+".png")
 
+func _hover(at):
+	var motion = InputEventMouseMotion.new()
+	motion.position = at
+	return motion
+
 func run():
 	change_scene_to_file("res://fps.tscn")
 	await scene_changed
 	g = current_scene
 	g.set_physics_process(false)
 	book = g.ledger
-	g.save_path = RUN
-	book.file_path = PATH
+	g.save_path = run_path
+	book.file_path = record_path
 	seed(921)
 	var old = ConfigFile.new()
 	old.set_value("stats","runs",17)
@@ -33,7 +39,7 @@ func run():
 	old.set_value("stats","bosses",57)
 	old.set_value("stats","depth",7)
 	old.set_value("more","unknown",12)
-	assert(old.save(PATH)==OK)
+	assert(old.save(record_path)==OK)
 	book.load_records()
 	assert(book.available("Cantor") and book.available("Falconer") and not book.available("Veil"))
 	await photo("home")
@@ -74,6 +80,10 @@ func run():
 	g.blast()
 	for frame in 20:
 		g.advance_bolts(1.0/60)
+	assert(not g.dungeon.has(host+d))
+	g.cam.position += normal*2.8
+	g.spoils.plant(g)
+	g.spoils.tick(g,Vector3.ZERO,2)
 	assert(g.dungeon.has(host+d) and book.available("Veil"))
 	g.enter_door(d)
 	assert(g.exits.size()==1 and g.relic and g.loot_nodes.size()==3)
@@ -104,7 +114,7 @@ func run():
 	for i in 17:
 		book.encounter(book.beasts[i],i%2==0)
 	book.persist()
-	assert(old.load(PATH)==OK and old.get_value("more","unknown")==12)
+	assert(old.load(record_path)==OK and old.get_value("more","unknown")==12)
 	assert(old.get_value("stats","runs")==18 and old.get_value("stats","kills")==1378)
 	assert("Legacy" in old.get_value("stats","unlocked") and book.available("Grave Compass"))
 	assert(old.get_value("stats","bestiary").spool==1)
@@ -112,6 +122,16 @@ func run():
 	for i in 4:
 		book.section(i)
 		await photo("page"+str(i))
+	book.section(2)
+	book.cursor = 0
+	if book.gifts.size()>78:
+		book.key_input(KEY_PAGEDOWN)
+		assert(book.cursor==78)
+		book.point(_hover(Vector2(96,198)))
+		assert(book.cursor==78)
+		await photo("page-items-2")
+		book.key_input(KEY_PAGEUP)
+		assert(book.cursor==0)
 	book.toggle()
 	g.hp = 0
 	g.finish("You bled out")
@@ -120,8 +140,8 @@ func run():
 	assert(g.state=="end" and g.read_save().is_empty())
 	await photo("death")
 	g.begin(5)
-	var before = FileAccess.get_file_as_bytes(RUN)
-	var rec = FileAccess.get_file_as_bytes(PATH)
+	var before = FileAccess.get_file_as_bytes(run_path)
+	var rec = FileAccess.get_file_as_bytes(record_path)
 	g.menu.open_lab()
 	await photo("lab")
 	for i in g.V.NAMES.size():
@@ -136,13 +156,13 @@ func run():
 		g._physics_process(1.0/60)
 		assert(g.state=="end")
 	await photo("win")
-	g.start_lab(0,2,"wick",[])
+	g.start_lab(0,2,"wick",[],"Splinter")
 	g.foes[0].hp = 0
 	g._physics_process(1.0/60)
 	assert(g.state=="end")
 	g.restart()
-	assert(g.state=="play" and g.foes.size()==1 and g.foes[0].k=="wick")
-	assert(before==FileAccess.get_file_as_bytes(RUN) and rec==FileAccess.get_file_as_bytes(PATH))
+	assert(g.state=="play" and g.foes.size()==1 and g.foes[0].k=="wick" and g.omens.pocket=="Splinter")
+	assert(before==FileAccess.get_file_as_bytes(run_path) and rec==FileAccess.get_file_as_bytes(record_path))
 	if g.score.playback:
 		for voice in g.score.players+g.score.voices:
 			voice.stop()

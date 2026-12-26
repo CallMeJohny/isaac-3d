@@ -13,7 +13,8 @@ const ANGELS := [FEATHER,"Glass Choir","Mercy Star","Vesper","Dawn Lance","Grace
 const DEALS = {"Ashen Horn":2,"Soul Tithe":1,"Black Crown":1,"Debt Chain":1,"Hellmouth":2}
 const SPECIAL := ANGELS+["Ashen Horn","Soul Tithe","Black Crown","Debt Chain","Hellmouth","Fossil Moon"]
 const SHRINES := ["Angel Room","Devil Room"]
-const ACTIVE := {"Sun Dial":2,"Storm Bell":2,"Mercy Urn":3}
+const ACTIVE := {"Sun Dial":2,"Storm Bell":2,"Mercy Urn":3,
+	"Book of Cinders":2,"Tide Codex":2,"Mercy Psalm":3,"Hunter Folio":2}
 const SHOP_COSTS := [3,5,7]
 
 # A 20 by 12 architectural bay keeps its proportions in either orientation.
@@ -38,6 +39,8 @@ static func icon(cell: Dictionary) -> String:
 	if cell.type==6:
 		return "boss"
 	match cell.mode:
+		"Library": return "library"
+		"Challenge Room": return "challenge"
 		"Secret Room": return "secret"
 		"Angel Room": return "angel"
 		"Devil Room": return "devil"
@@ -135,6 +138,53 @@ static func floor_points() -> Array:
 			order.append(p)
 	return order
 
+const BOOKS = ["Book of Cinders","Tide Codex","Mercy Psalm","Hunter Folio"]
+const BONUS = ["Library","Challenge Room"]
+const LAB_ROOMS = ["Shop","Library","Challenge Room","Sacrifice","Secret Room","Locked Vault"]
+const CHANCES = {"Library":30,"Challenge Room":50}
+
+static func annex(plan,mode,seed_id,pool):
+	var spaces = []
+	for p in plan:
+		var c = plan[p]
+		if c.type==6 or c.mode!="" or c.has("origin"):
+			continue
+		for d in DIRS:
+			var q = p+d
+			if plan.has(q) or (c.has("crack") and d==c.crack):
+				continue
+			if DIRS.filter(func(v):return plan.has(q+v)).size()==1:
+				spaces.append(q)
+	if spaces.is_empty():
+		# A crowded floor can still attach a branch to a safe, unkeyed room.
+		for p in plan:
+			if plan[p].mode not in ["Rest Chamber","Sacrifice","Locked Vault"]:
+				continue
+			for d in DIRS:
+				var q = p+d
+				if not plan.has(q) and DIRS.filter(func(v):return plan.has(q+v)).size()==1:
+					spaces.append(q)
+	if spaces.is_empty():
+		return false
+	var pos = spaces[seed_id%spaces.size()]
+	var cell = {type=3 if mode=="Challenge Room" else 1,mode=mode,variant=seed_id,done=false,
+		shape=Vector3(1.65,1,1.65) if mode=="Challenge Room" else Vector3.ONE,
+		gift="",altar=Vector3.ZERO,drops=[]}
+	if mode=="Library":
+		var books = pool.filter(func(key):return key in BOOKS)
+		if books.size()<2:
+			books.append_array(pool.filter(func(key):return key in ACTIVE and key not in BOOKS))
+		if books.is_empty():
+			return false
+		cell.stock = []
+		var count = mini(2,books.size())
+		for j in count:
+			cell.stock.append({title=books[(seed_id+j)%books.size()],cost=0,pos=Vector3(0 if count==1 else j*5-2.5,0,0)})
+	else:
+		cell.stage = 0
+	plan[pos] = cell
+	return true
+
 static func generate(pool:Array,depth:=1):
 	var order = floor_points()
 	while order.filter(func(p):return dead_end(order,p)).size()<3:
@@ -166,7 +216,7 @@ static func generate(pool:Array,depth:=1):
 	var active_index = available.find_custom(func(k): return k in ACTIVE)
 	if active_index>=0:
 		var active = available.pop_at(active_index)
-		available.insert(mini(4,available.size()),active)
+		available.insert(mini(3,available.size()),active)
 	var result = {}
 	for i in 14:
 		var kind = 1 if i==0 else (3 if i==12 else (6 if i==13 else types.pop_back()))
@@ -177,10 +227,20 @@ static func generate(pool:Array,depth:=1):
 		if mode in ["Gold Room","Shop","Sacrifice","Locked Vault"]:
 			shape = Vector3.ONE
 		result[queue[i]] = {type=kind,shape=shape,variant=randi_range(0,10000),mode=mode,done=false,drops=[],gift="",altar=pos}
-	for index in [4,1,2]:
+	for index in [4,2]:
 		if not available.is_empty():
 			result[queue[special[index]]].gift = available.pop_front()
-	result[queue[special[0]]].stock = stock(available)
+	var market = result[queue[special[0]]]
+	market.stock = stock(available)
+	if market.stock.size()>=2 and active_index>=0:
+		# The active relic belongs on the central stand.
+		var at = market.stock.find_custom(func(o):return o.title in ACTIVE)
+		if at>=0 and at!=1:
+			var tmp = market.stock[1].title
+			market.stock[1].title = market.stock[at].title
+			market.stock[at].title = tmp
+	market.sale = market.variant%3
+	result[queue[special[1]]].offerings = 0
 	var variants = range(7)
 	variants.shuffle()
 	for i in variants.size():
@@ -200,6 +260,11 @@ static func generate(pool:Array,depth:=1):
 		for d in DIRS:
 			if not result.has(origin+d) and (origin+d-queue[-1]).length_squared()!=1:
 				result[origin].crack = d
+				var rng = RandomNumberGenerator.new()
+				rng.seed = result[Vector2i.ZERO].variant*101+depth
+				for mode in BONUS:
+					if rng.randi_range(0,99)<CHANCES[mode]:
+						annex(result,mode,rng.randi(),available if mode=="Library" and available.any(func(k):return k in ACTIVE) else pool)
 				return result
 	return result
 
@@ -211,8 +276,11 @@ static func expose(plan,origin,owned):
 	var loot = [[Vector3(-2,0,0),"Key"],[Vector3(2,0,0),"Coin"],[Vector3(2,0,1.2),"Coin"]]
 	if "Fossil Moon" in owned:
 		loot.append([Vector3(-2,0,1.2),"Heart"])
-	plan[origin+d] = {type=1,shape=Vector3.ONE,variant=0,mode="Secret Room",origin=origin,
+	var variant = plan[origin].variant
+	plan[origin+d] = {type=1,shape=Vector3.ONE,variant=variant,mode="Secret Room",origin=origin,
 		done=false,drops=loot,gift="" if "Fossil Moon" in owned else "Fossil Moon",altar=Vector3.ZERO}
+	if variant%3==0:
+		plan[origin+d].chests = [{pos=Vector3(0,0,-3),gold=variant%9==0}]
 	return true
 
 static func route(plan,start,keys:=0):

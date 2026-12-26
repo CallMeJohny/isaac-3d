@@ -3,6 +3,7 @@ extends "res://hud.gd"
 const Plan = preload("layout.gd")
 const CURSOR := Color("80faff")
 const TINT := {
+	"library":Color("8eeaff"),"challenge":Color("ff8860"),
 	"boss": Color("ff796e"), "gold": Color("ffda64"), "shop": Color("ffc184"),
 	"rest": Color("ff96b8"), "sacrifice": Color("ff495d"), "locked": Color("dcc2ff"),
 	"secret": Color("86ffce"), "angel": Color("bcefff"), "devil": Color("ff4367"), "start": IVORY, "normal": BRASS
@@ -56,7 +57,7 @@ func _paint():
 	var area := panel.grow(-24)
 	if expanded:
 		var game = get_parent()
-		_label("DEPTH   %d  /  7" % game.depth,Vector2(640,81),400,15,GOLD)
+		_label("DEPTH   %d  /  %d" % [game.depth,game.DEPTHS.size()],Vector2(640,81),400,15,GOLD)
 		_label(game.DEPTHS[game.depth-1],Vector2(640,116),710,31,IVORY)
 		canvas.draw_line(Vector2(214,151),Vector2(1066,151),BRASS)
 		canvas.draw_line(Vector2(214,609),Vector2(1066,609),BRASS)
@@ -135,6 +136,12 @@ func _emblem(p: Vector2, radius: float, symbol: String):
 			canvas.draw_rect(Rect2(-4,3,8,5),c)
 			for s in [-1,1]:
 				canvas.draw_circle(Vector2(3.2*s,-1),2.3,INK)
+		"library":
+			for s in [-1,1]:
+				canvas.draw_rect(Rect2(s*4-3,-6,6,12),c)
+		"challenge":
+			for s in [-1,1]:
+				canvas.draw_line(Vector2(s*6,-7),Vector2(-s*6,7),c,3,true)
 		"secret":
 			_diamond(Vector2.ZERO,9,c)
 			_diamond(Vector2.ZERO,5,INK)

@@ -2,7 +2,7 @@ extends SceneTree
 # Regenerate with Godot --script bake_catalog.gd after changing catalog order.
 const Catalog = preload("catalog.gd")
 const M = preload("models.gd")
-const SIDE = 12
+const SIDE = 14
 const PIXELS = 112
 
 func _initialize():
@@ -61,7 +61,8 @@ func bake():
 				bounds = box if bounds.size==Vector3.ZERO else bounds.merge(box)
 		assert(bounds.size!=Vector3.ZERO,str(key))
 		holder.scale = Vector3.ONE*0.94/maxf(bounds.size.x,bounds.size.y)
-		holder.position = Vector3(i%SIDE-5.5,5.5-floori(i/float(SIDE)),0)-bounds.get_center()*holder.scale
+		var offset = (SIDE-1)*0.5
+		holder.position = Vector3(i%SIDE-offset,offset-floori(i/float(SIDE)),0)-bounds.get_center()*holder.scale
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	var err = view.get_texture().get_image().save_png("res://codex_icons.png")

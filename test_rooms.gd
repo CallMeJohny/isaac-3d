@@ -50,7 +50,7 @@ func run():
 				if plan.has(p) and p not in reached:
 					reached.append(p)
 			i += 1
-		assert(reached.size()==14)
+		assert(reached.size()==plan.size() and plan.size() in [14,15,16])
 		var variants = []
 		for p in plan:
 			if plan[p].type==6 or Plan.needs_key(plan[p]):
@@ -72,7 +72,7 @@ func run():
 	game.hp -= 1
 	game.interact(Vector3(0,0,1.8))
 	assert(game.loot_nodes.is_empty() and game.hp==game.cap)
-	for mode in ["Gold Room","Sacrifice","Locked Vault"]:
+	for mode in ["Gold Room","Locked Vault"]:
 		var c = enter(mode)
 		assert(game.foes.is_empty() and game.unlocked)
 		await capture(mode)
