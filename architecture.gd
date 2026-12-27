@@ -28,7 +28,8 @@ func build(game,lobby:bool,decorated:bool):
 	floor_id = game.depth
 	variant = 2 if game.room==6 else (0 if lobby or game.here==Vector2i.ZERO else 1+game.dungeon[game.here].variant%3)
 	var i := floor_id-1
-	light = Color(FIRE[i])
+	var mode: String = game.dungeon[game.here].mode if decorated else ""
+	light = Color(game.ROOM_LIGHTS.get(mode,FIRE[i]))
 	a.surface = ShaderMaterial.new()
 	a.surface.shader = preload("masonry.gdshader")
 	a.surface.set_shader_parameter("grain",texture())
@@ -41,18 +42,18 @@ func build(game,lobby:bool,decorated:bool):
 	a._lighting()
 	var environment:Environment = a.get_child(0).environment
 	environment.ambient_light_color = Color(SKY[i]).lerp(Color("acbbef"),0.55)
-	environment.ambient_light_energy = 0.46
+	environment.ambient_light_energy = 0.36 if floor_id<=2 or decorated else 0.46
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(SKY[i]).darkened(0.69)
 	environment.fog_density = 0.009 if floor_id!=5 else 0.018
 	environment.fog_sky_affect = 0.0
-	a.get_child(1).light_energy = 0.45
+	a.get_child(1).light_energy = 0.40 if floor_id<=2 else 0.45
 	a.get_child(1).shadow_enabled = false
 	a.motes.mesh.material.albedo_color = light
 	a.stone.begin(Mesh.PRIMITIVE_TRIANGLES)
 	a.glow.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stone := Color(WALL[i]) if not decorated else Color("42333e")
-	var paving := Color(TILE[i]) if not decorated else Color("564753")
+	var stone := Color(WALL[i]) if not decorated else Color("252134").lerp(light,.12)
+	var paving := Color(TILE[i]) if not decorated else Color("383349").lerp(light,.105)
 	a._block(Vector3(0,-0.36,0),20,0.28,12,IRON)
 	if decorated or floor_id>2:
 		var rows := 12 if floor_id!=4 else 20
@@ -92,15 +93,128 @@ func build(game,lobby:bool,decorated:bool):
 			7: _spine()
 			8: preload("dream.gd").cortex(self)
 			9: preload("dream.gd").ward(self,environment)
+		if not lobby and game.dungeon[game.here].has("formation"):
+			_wings(game,stone)
 	else:
+		_sanctuary(mode,stone,game.dungeon[game.here].has("pattern"))
 		for z in [-3.35,3.35]:
 			Vault._arch(a,Vector3(0,3.78,z),Vector3.RIGHT,6.65,2.04,0.35,0.54)
 	a._finish(a,a.has_glass)
+
+# Close selected corner bays with full-height buttresses. These change the
+# playable footprint while respecting the four original door sockets.
+func _wings(game,stone:Color):
+	var cell = game.dungeon[game.here]
+	var mask:int = [0,1,3, 0,9,0, 0,15,12, 6,0,2, 0,9,0, 0,10,0][cell.formation]
+	if not mask:
+		return
+	var trim := GOLD.lerp(light,.25)
+	for i in 4:
+		if (mask & (1<<i))==0:
+			continue
+		var sx := -1 if (i & 1)==(cell.variant & 1) else 1
+		var sz := -1 if (i & 2)==(cell.variant & 2) else 1
+		var deep:bool = cell.formation in [7,13]
+		var w := 5.2 if deep else 4.65
+		var d := 3.48 if deep else 3.26
+		var center := Vector3((10-w*.5)*sx,0,(6-d*.5)*sz)
+		var corner := Vector3((10-w)*sx,0,(6-d)*sz)
+		# Bake the pilaster and masonry into the existing room mesh.
+		a._block(center,w,6.1,d,stone.darkened(.16),.18)
+		for y in [0.0,3.55,5.63]:
+			a._block(center+Vector3.UP*y,w+.18,.26,d+.18,IRON,.15)
+			a._block(center+Vector3.UP*(y+.245),w+.21,.043,d+.21,trim,.13)
+		a._block(corner,.4,5.78,.4,IRON,.09)
+		for y in [.18,.47,3.38,3.65,5.42]:
+			a._block(corner+Vector3.UP*y,.56,.14,.56,trim,.1)
+		for face in [Vector3(-sx,0,0),Vector3(0,0,-sz)]:
+			var side:Vector3 = Vector3(0,0,sz) if face.x else Vector3(sx,0,0)
+			var span:float = d if face.x else w
+			var p:Vector3 = corner+side*(span*.5)+face*.04
+			var border := span*.60
+			a._block(p+Vector3.UP*.43,.08 if face.x else border,2.93,border if face.x else .08,IRON)
+			for s in [-1,1]:
+				a._block(p+Vector3.UP*.42+side*s*(border*.5),.14,2.96,.14,trim)
+			a._gem(p+face*.117+Vector3.UP*2.08,.24,.68,trim,false)
+			a._gem(p+face*.245+Vector3.UP*2.08,.13,.44,light)
+			a._halo(p+face*.39+Vector3.UP*2.08,side*1.14,Vector3.UP*2.1,light,.28)
+			a.has_glass = true
+		var size:Vector3 = (a.transform.basis*Vector3(w+.16,6.0,d+.16)).abs()
+		var mid:Vector3 = a.transform.basis*(center+Vector3.UP*3)
+		game.features.barriers.append(AABB(mid-size*.5,size))
 
 func tube(path:Array,radii:Array,c:Color,lit:=false,sides:=7):
 	Vault._tube(a,path,radii,c,lit,sides)
 	if lit:
 		a.has_glass = true
+
+func _sanctuary(mode: String, stone: Color, circuit: bool):
+	a.has_glass = true
+	var trim := GOLD.lerp(light,.25)
+	for d in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		var axis: Vector3 = d.cross(Vector3.UP)
+		var center: Vector3 = d*(5.83 if d.z else 9.83)
+		var span := 8.66 if d.z else 4.66
+		for side in [-1,1]:
+			var p: Vector3 = center+axis*side*(1.32+span*.5)
+			for y in [.02,5.04]:
+				a._block(p+Vector3.UP*y,span if d.z else .32,.21,.32 if d.z else span,IRON)
+			for x in ([1.76,7.53] if d.z else [1.76]):
+				var torch: Vector3 = center+axis*side*x-d*.22+Vector3.UP*2.35
+				a._block(torch-Vector3.UP*.43,.36,.19,.36,trim,.08,PI*.25)
+				var brace := torch-Vector3.UP*.35
+				tube([brace,brace+d*.44-Vector3.UP*.41],[.089,.145],IRON,false,5)
+				a._gem(torch,.164,.49,light)
+				a._gem(torch-d*.096,.113,.33,light.lightened(.61))
+				a._halo(torch-d*.17,axis*1.1,Vector3.UP*1.64,light,.33)
+				a._halo(torch-Vector3.UP*2.34-d*.34,axis*1.14,d*1.56,light,.11)
+			if mode=="Challenge Room":
+				_standard(center+axis*side*4.05-d*.27,axis,-d)
+		# A foil-edged keystone crowns each exit.
+		var top := center+Vector3.UP*4.27
+		a._gem(top,.48,.74,trim,false)
+		a._gem(top-d*.17,.37,.59,IRON,false)
+		a._gem(top-d*.38,.17,.34,light)
+		a._halo(top-d*.52,axis*.67,Vector3.UP*.92,light,.22)
+	if circuit or mode=="Angel Room":
+		return
+	a.surface.set_shader_parameter("columns",Vector4(6.65,-3.35,6.65,3.35))
+	# Other shrines already supply their own columns. These four match
+	# the fixed obstacles under the arch springers in the remaining halls.
+	if mode not in ["Library","Challenge Room","Secret Room"]:
+		return
+	for x in [-6.65,6.65]:
+		for z in [-3.35,3.35]:
+			var foot := Vector3(x,0,z)
+			a._block(foot,.90,5.4,.90,stone,.21)
+			for y in [.0,.41,3.59,3.96,5.18]:
+				var w := 1.28 if y==.0 or y==3.96 else 1.12
+				a._block(foot+Vector3.UP*y,w,.27,w,IRON,.17)
+				a._block(foot+Vector3.UP*(y+.17),w+.035,.062,w+.035,trim,.17)
+			for d in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+				var jewel: Vector3 = foot+d*.48+Vector3.UP*2.12
+				a._gem(jewel,.21,.53,trim,false)
+				a._gem(jewel+d*.1,.15,.37,light)
+				a._halo(jewel+d*.24,d.cross(Vector3.UP)*.42,Vector3.UP,light,.18)
+
+func _standard(p: Vector3, right: Vector3, inward: Vector3):
+	# Swallowtail pennants with paired blades over the challenge arena.
+	var cloth := Color("79162a")
+	var up := Vector3.UP
+	var apex := p+up*4.74
+	a._block(apex,2.77 if right.x else .14,.13,.14 if right.x else 2.77,GOLD)
+	for side in [-1,1]:
+		var edge: Vector3 = right*side
+		var point := p+edge*1.1+up*.84
+		a._tri(a.stone,apex,apex+edge*1.1,point,cloth)
+		a._tri(a.stone,apex,point,p+up*1.56,cloth)
+		var rim := inward*.022+edge*.99
+		tube([apex+rim,p+up*1.06+rim],[.032,.032],GOLD,false,4)
+		var hilt := p+up*2.21-edge*.46+inward*.095
+		tube([hilt-edge*.18-up*.23,hilt,hilt+edge*.91+up*1.38,hilt+edge*1.03+up*1.56],[.054,.113,.098,.005],Color("f7deaa"),false,4)
+		var guard := edge*.27-up*.16
+		tube([hilt-guard,hilt+guard],[.05,.05],GOLD,false,4)
+	a._gem(p+up*3.93+inward*.1,.106,.23,light)
 
 func _house():
 	# Dark oak trusses, scalloped crimson stage curtains or hanging portrait frames.

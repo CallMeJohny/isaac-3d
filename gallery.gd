@@ -92,14 +92,35 @@ func readme(game):
 		game.cam.position = Vector3(0,2.1,5.5)
 		game.cam.look_at(Vector3.UP*1.36)
 		if mode=="Shop":
-			game.cam.position = Vector3(0,4.35,5.75)
+			game.cam.position = Vector3(0,3.25,5.38)
 			game.cam.look_at(Vector3.UP*0.91)
 		if mode=="Challenge Room":
-			game.requested = true
-			game.spoils.interact(game,game.dungeon[game.here],Vector3.ZERO)
+			var cell = game.dungeon[game.here]
+			cell.variant = 95
+			for key in ["bait","prizes","chests","chest_count"]:
+				cell.erase(key)
+			game.chamber()
+			game.cam.position = Vector3(0,2.4,6.8)
+			game.cam.look_at(Vector3.UP*0.9)
 		game.ledger.toast_time = 0
 		game.refresh()
 		await preview(mode.get_slice(" ",0).to_lower())
+	for row in [[1,"Split River","river"],[2,"The Anvil","gate"],[1,"Locked Vault","vault"]]:
+		game.start_lab(0,row[0],row[1],[])
+		game.omens.curse = ""
+		if row[2]=="vault":
+			game.cam.position = Vector3(0,1.56,3.8)
+			game.cam.look_at(Vector3.UP*0.88)
+		else:
+			var cell = game.dungeon[game.here]
+			cell.variant = 0
+			game.Plan.Formations.assign(cell,cell.formation)
+			game.chamber()
+			game.cam.position = Vector3(0,4.4,game.bounds.z-1.6)
+			game.cam.look_at(Vector3.ZERO)
+		game.ledger.toast_time = 0
+		game.refresh()
+		await preview(row[2])
 	for voice in game.score.players+game.score.voices:
 		voice.stop()
 	await create_timer(0.35).timeout

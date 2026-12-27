@@ -1,12 +1,13 @@
 extends Node
 
 const FLOORS = [
-	"a_sea_without_light", "afterglass", "the_weight_below", "hollow_tide",
+	"where_the_bells_sank", "fall_of_embers", "the_weight_below", "hollow_tide",
 	"where_the_bells_sank", "fall_of_embers", "last_procession", "afterglass", "where_the_bells_sank"
 ]
 const MENU := "before_the_wound"
 const BOSS := "the_gnawing_crown"
 const SHRINES := {"Angel Room":"the_mercy_of_glass", "Devil Room":"debts_in_iron"}
+const EARLY_MIXES = {1:"Hollow House", 2:"Grayhold"}
 var players: Array[AudioStreamPlayer] = []
 var track := ""
 var fade: Tween
@@ -40,6 +41,7 @@ func _ready():
 			AudioServer.set_bus_name(index,bus)
 			AudioServer.set_bus_send(index,"Master")
 		set_volume(bus,int(config.get_value("volume",bus,levels[bus])),false)
+	configure_rooms()
 	restore_music = clampi(int(config.get_value("volume","restore",restore_music)),1,100)
 	for cue in GAINS:
 		samples[cue] = load("res://audio/sfx/%s.wav" % cue)
@@ -54,6 +56,34 @@ func _ready():
 		add_child(player)
 		players.append(player)
 	change_track(MENU)
+
+func configure_rooms():
+	# Separate sends let a boss fade in dry while the previous room rings out.
+	for depth in EARLY_MIXES:
+		var bus:String = EARLY_MIXES[depth]
+		if AudioServer.get_bus_index(bus)>=0:
+			continue
+		AudioServer.add_bus()
+		var i = AudioServer.bus_count-1
+		AudioServer.set_bus_name(i,bus)
+		AudioServer.set_bus_send(i,"Music")
+		if depth==1:
+			var veil := AudioEffectLowPassFilter.new()
+			veil.cutoff_hz = 3950
+			veil.resonance = 0.26
+			AudioServer.add_bus_effect(i,veil)
+			var hall := AudioEffectReverb.new()
+			hall.room_size = 0.76
+			hall.damping = 0.66
+			hall.wet = 0.23
+			hall.dry = 0.9
+			AudioServer.add_bus_effect(i,hall)
+		else:
+			var eq := AudioEffectEQ6.new()
+			var gains := [1.5,0.0,-2.5,-1.0,1.5,0.5]
+			for band in gains.size():
+				eq.set_band_gain_db(band,gains[band])
+			AudioServer.add_bus_effect(i,eq)
 
 func set_volume(bus:String, percent:int, persist := true):
 	levels[bus] = clampi(percent,0,100)
@@ -100,11 +130,14 @@ func enter_room(depth:int, mode:String, fighting_boss:bool):
 	change_track(BOSS if fighting_boss else next_track)
 
 func change_track(title:String):
-	if title==track:
+	var mix := "Music"
+	if current_depth in EARLY_MIXES and title==FLOORS[current_depth-1]:
+		mix = EARLY_MIXES[current_depth]
+	if title==track and players[0].bus==mix:
 		return
 	var previous := players[0]
 	var next := players[1]
-	if track in FLOORS and previous.playing and track==FLOORS[current_depth-1]:
+	if track!=title and current_depth>0 and previous.playing and track==FLOORS[current_depth-1]:
 		floor_position = previous.get_playback_position()
 	var stream := load("res://audio/music/%s.ogg" % title) as AudioStreamOggVorbis
 	if not stream:
@@ -116,6 +149,8 @@ func change_track(title:String):
 		fade.kill()
 	next.stop()
 	next.stream = stream
+	next.bus = mix
+	next.pitch_scale = 0.84 if mix=="Hollow House" else (1.065 if mix=="Grayhold" else 1.0)
 	players.reverse()
 	if not playback:
 		return

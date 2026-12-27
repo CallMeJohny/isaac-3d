@@ -314,7 +314,7 @@ func lab_pick(on,key,boxes):
 		lab_items.erase(key)
 
 func lab_options():
-	return [""]+preload("switchboard.gd").TITLES+game.Plan.LAB_ROOMS+game.ledger.beasts
+	return [""]+preload("switchboard.gd").TITLES+game.Plan.LAB_ROOMS+game.ledger.beasts+game.Plan.Formations.TITLES
 
 func run_lab():
 	var tests = lab_options()

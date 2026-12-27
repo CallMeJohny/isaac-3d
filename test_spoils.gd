@@ -174,19 +174,47 @@ func ordinary_rooms():
 			assert(g.keys==1 and g.loot_nodes.is_empty())
 			g.keys = 0
 		else:
-			assert(g.loot_nodes.is_empty() and c.chests.size()==1 and not c.chests[0].gold)
+			assert(g.loot_nodes.is_empty() and c.chests.size()==1 and c.chests[0].kind=="Wooden")
 			use(c.chests[0].pos)
 			assert(c.chests.is_empty() and g.loot_nodes.size()==2)
 			c = reload_room()
 			assert(c.chests.is_empty() and c.drops.size()==2 and c.drops[0][1]=="Coin")
 	return true
 
+# Keep each scenario independent of which optional rooms the seeded map rolled.
+func challenge_layout(variant,stage=0):
+	var c = g.dungeon.values().filter(func(room):return room.mode=="Challenge Room")[0]
+	for k in ["bait","chests","chest_count","prizes","defeated"]:
+		c.erase(k)
+	c.stage = stage
+	c.variant = variant
+	c.drops = []
+	return enter("Challenge Room")
+
+func finish_wave():
+	for e in g.foes:
+		e.yields = false
+		e.hp = 0
+	g._physics_process(STEP)
+
 func challenge():
-	var c = enter("Challenge Room")
+	var choices = Spoils.pool(g)
+	var i = choices.find_custom(func(k):return k not in Plan.ACTIVE)
+	assert(i>=0)
+	var c = challenge_layout(i*100)
+	var prize = choices[i]
+	assert(g.spoils.chests.is_empty() and g.spoils.trays.size()==1)
+	assert(g.spoils.trays[0].has_node("Tray") and g.spoils.trays[0].position==Vector3.ZERO)
+	assert(c.prizes[0].title==prize and prize not in Spoils.pool(g))
 	g.interact(Vector3.ZERO)
-	assert(g.unlocked and g.foes.is_empty() and c.stage==0)
+	assert(g.unlocked and g.foes.is_empty() and c.stage==0 and prize not in g.items)
+	c = reload_room()
+	assert(c.prizes[0].title==prize and g.unlocked and c.stage==0)
 	g.recharge = 2
 	use(Vector3.ZERO)
+	assert(g.spoils.trays.is_empty() and g.items.count(prize)==1)
+	c = reload_room()
+	assert(g.spoils.trays.is_empty() and g.items.count(prize)==1)
 	assert(not g.unlocked and not c.done and c.stage==1 and g.foes.size()>=2)
 	for e in g.foes:
 		e.yields = false
@@ -213,21 +241,129 @@ func challenge():
 			e.hp = 0
 		g._physics_process(STEP)
 	assert(g.unlocked and c.done and c.stage==4 and g.recharge==1)
-	assert(c.chests.size()==1 and c.chests[0].gold)
+	assert(g.spoils.chests.is_empty() and g.spoils.trays.is_empty())
 	c = reload_room()
-	assert(c.done and c.stage==4 and g.spoils.chests.size()==1)
-	g.interact(Vector3.ZERO)
-	assert(c.chests.size()==1)
 	use(Vector3.ZERO)
-	assert(c.chests.is_empty() and g.loot_nodes.size()==5)
+	assert(c.done and c.stage==4 and g.unlocked and g.foes.is_empty())
+	assert(g.spoils.chests.is_empty() and g.spoils.trays.is_empty() and g.items.count(prize)==1)
+	return true
+
+func active_bait():
+	var previous = g.selected
+	var choices = Spoils.pool(g)
+	var i = choices.find_custom(func(k):return k in Plan.ACTIVE)
+	assert(i>=0 and previous!="")
+	var c = challenge_layout(i*100)
+	g.recharge = 1
+	use(c.prizes[0].pos)
 	c = reload_room()
-	assert(c.chests.is_empty() and g.loot_nodes.size()==5)
-	var before = [g.coins,g.bombs,g.keys]
-	g.hp = g.cap-1
-	use(Vector3.ZERO)
-	assert(g.coins==before[0]+2 and g.bombs==before[1]+1 and g.keys==before[2]+1 and g.hp==g.cap)
+	assert(g.selected==choices[i] and g.recharge==0 and c.stage==1)
+	assert(c.prizes[0].title==previous and c.prizes[0].remaining==1)
+	use(c.prizes[0].pos)
 	c = reload_room()
-	assert(c.drops.is_empty() and c.chests.is_empty() and g.foes.is_empty())
+	assert(g.selected==previous and g.recharge==1)
+	assert(c.prizes[0].title==choices[i] and c.stage==1 and not g.unlocked)
+	assert(g.foes.size()==Spoils.wave(g,c).size())
+	return true
+
+func mixed_chests():
+	g.keys = 0
+	g.hp = 1
+	var c = challenge_layout(90)
+	assert(c.chests.map(func(x):return x.kind)==["Cursed","Silver","Golden"])
+	var cursed = c.chests[0].pos
+	var silver = c.chests[1].pos
+	var golden = c.chests[2].pos
+	var original = c.chests.duplicate(true)
+	use(golden)
+	use(cursed)
+	assert(g.unlocked and c.stage==0 and g.hp==1 and g.keys==0 and c.chests==original)
+	c = reload_room()
+	assert(c.chests==original and g.spoils.chests.size()==3 and g.foes.is_empty())
+	g.hp = g.cap
+	g.keys = 1
+	# Exercise the exact inclusive and exclusive item-roll boundaries.
+	for chest in c.chests:
+		chest.roll = Spoils.ITEM_ODDS[chest.kind]
+	c.chests[1].roll -= 1
+	use(silver)
+	assert(c.stage==1 and not g.unlocked and c.chests.size()==2)
+	assert(g.hp==g.cap and g.keys==1 and g.loot_nodes.size()==3)
+	assert(g.spoils.trays.size()==1 and c.prizes[0].pos==silver)
+	var prize = c.prizes[0].title
+	assert(prize not in g.items and prize not in Plan.SPECIAL and g.ledger.available(prize))
+	c = reload_room()
+	assert(c.stage==1 and c.prizes[0].title==prize and g.spoils.trays.size()==1)
+	var before = g.foes.size()
+	g.foes[0].yields = false
+	g.foes[0].hp = 0
+	g._physics_process(STEP)
+	assert(g.foes.size()==before-1)
+	var last = g.foes.back().k
+	use(cursed)
+	assert(g.hp==g.cap-1 and g.keys==1 and c.stage==1 and c.chests.size()==1)
+	c = reload_room()
+	assert(g.hp==g.cap-1 and g.foes.size()==before-1 and g.foes.back().k==last)
+	assert(c.stage==1 and not g.unlocked and c.chests[0].kind=="Golden" and c.prizes.size()==1)
+	use(silver)
+	assert(g.items.count(prize)==1 and c.stage==1)
+	for wave in [1,2,3]:
+		assert(c.stage==wave and not g.unlocked)
+		finish_wave()
+	c = reload_room()
+	assert(g.unlocked and c.stage==4 and g.spoils.chests.size()==1)
+	var keys = g.keys
+	var drops = c.drops.size()
+	use(golden)
+	assert(g.keys==keys-1 and c.chests.is_empty() and c.drops.size()==drops+4)
+	c = reload_room()
+	assert(g.unlocked and c.stage==4 and g.foes.is_empty() and g.spoils.chests.is_empty())
+	assert(c.prizes.size()==1 and g.items.count(prize)==1)
+	return true
+
+func chest_boundaries():
+	var c = challenge_layout(0,4)
+	var odds = {"Wooden":8,"Silver":14,"Golden":26,"Cursed":35}
+	assert(Spoils.ITEM_ODDS==odds)
+	g.hp = g.cap
+	g.keys = 2
+	for kind in odds:
+		for delta in [0,-1]:
+			var pos = Vector3((odds.keys().find(kind)-1.5)*3,0,2 if delta==0 else -2)
+			g.spoils.chest(g,pos,kind)
+			c.chests[0].roll = odds[kind]+delta
+			var before = g.spoils.trays.size()
+			use(pos)
+			assert(c.chests.is_empty() and g.spoils.trays.size()==before-delta)
+	assert(g.keys==0 and g.hp==g.cap-2 and c.stage==4)
+	var prizes = c.prizes.duplicate(true)
+	c = reload_room()
+	assert(g.spoils.trays.size()==4 and prizes==c.prizes)
+	var titles = []
+	for prize in c.prizes:
+		assert(prize.title not in titles and prize.title not in Spoils.pool(g))
+		titles.append(prize.title)
+	return true
+
+func legacy_chests():
+	# An old checkpoint already inside the final wave retains its free reward.
+	var c = challenge_layout(50,3)
+	assert(not c.has("bait") and not g.unlocked and g.spoils.chests.is_empty())
+	g.keys = 0
+	finish_wave()
+	assert(c.chests.size()==1 and c.chests[0].kind=="Golden" and c.chests[0].legacy)
+	c = reload_room()
+	use(c.chests[0].pos)
+	assert(g.keys==0 and c.chests.is_empty() and g.loot_nodes.size()==5)
+	c = reload_room()
+	assert(c.chests.is_empty() and g.foes.is_empty() and c.drops.size()==5)
+	# Already spawned chests in older saves only held a Boolean material flag.
+	var old = {gold=true,pos=Vector3.RIGHT*3}
+	Spoils.seed_chest(c,old)
+	assert(old.kind=="Golden" and old.legacy and Spoils.cost_label(old).contains("Free"))
+	var roll = old.roll
+	Spoils.seed_chest(c,old)
+	assert(old.roll==roll)
 	return true
 
 func bombs():
@@ -254,13 +390,22 @@ func bombs():
 	return true
 
 func sacrifice():
-	var outcomes = {}
-	for i in 100:
-		var reward = Spoils.offering(i)
-		outcomes[reward] = outcomes.get(reward,0)+1
-	assert(outcomes=={"":25,"Coin":35,"Key":10,"Bomb":10,"Chest":15,"Gold":5})
+	for count in [1,2,3,5,6,12]:
+		var outcomes = {}
+		for i in 100:
+			var reward = Spoils.offering(i,count)
+			outcomes[reward] = outcomes.get(reward,0)+1
+		var items = 5 if count<=2 else (10 if count<=5 else 20)
+		assert(outcomes=={"Relic":items,"":25-items,"Coin":35,"Key":10,"Bomb":10,"Silver":15,"Golden":5})
 	var c = enter("Sacrifice")
 	assert(c.offerings==0 and not g.relic)
+	# Find a seed whose first paid offering spawns a real relic.
+	var rng = RandomNumberGenerator.new()
+	for i in 1000:
+		rng.seed = i*91+1
+		if Spoils.offering(rng.randi_range(0,99))=="Relic":
+			c.variant = i
+			break
 	g.hp = 3
 	var initial = g.taken
 	var cap = g.cap
@@ -275,6 +420,14 @@ func sacrifice():
 	c = reload_room()
 	g.interact(Vector3.ZERO)
 	assert(g.hp==1 and g.state=="play" and c.offerings==2)
+	assert(g.spoils.trays.has(0) and c.prizes[0].pos.length()>2)
+	var prize = c.prizes[0].title
+	use(c.prizes[0].pos)
+	c = reload_room()
+	assert(g.items.count(prize)==1 and c.offerings==2 and c.prizes[0].title!=prize)
+	g.hp = 1
+	g.spoils.tick(g,Vector3.ZERO,2)
+	g.interact(Vector3.RIGHT*2)
 	use(Vector3.ZERO)
 	assert(g.hp==0 and g.state=="end" and g.read_save().is_empty())
 	return true
@@ -296,10 +449,10 @@ func run():
 		if not g.dungeon.values().any(func(c):return c.mode==mode):
 			var added = Plan.annex(g.dungeon,mode,81,g.arsenal)
 			assert(added)
-	for check in [carriers,ordinary_rooms,shop,library,challenge,bombs,sacrifice]:
+	for check in [carriers,ordinary_rooms,shop,library,challenge,active_bait,mixed_chests,chest_boundaries,legacy_chests,bombs,sacrifice]:
 		if not check.call():
 			quit(1)
 			return
 		await process_frame
-	print("PASS: optional floors, carriers, market, library, three challenge waves, chests, bombs, sacrifices and reloads")
+	print("PASS: optional floors, carriers, market, library, challenge bait, swaps, three waves, mixed and legacy chests, bombs, sacrifices and reloads")
 	quit()

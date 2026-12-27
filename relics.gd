@@ -118,50 +118,48 @@ class Offering extends Node3D:
 	func _process(delta:float) -> void:
 		clock += delta
 		nameplate.position.y = effect.position.y+effect.get_aabb().size.y+0.03
-		relic.position.y = 1.48 + 0.07*sin(2.4*clock)
+		relic.position.y = 0.91 + 0.085*sin(2.4*clock)
 		relic.rotation.y = 0.57*sin(1.6*clock)
 		relic.rotation.z = 0.08*cos(1.15*clock)
 		var camera := get_viewport().get_camera_3d()
 		if camera:
 			var d := camera.global_position.distance_to(words.global_position)
 			words.global_basis = camera.global_basis.scaled(Vector3.ONE*clampf(d/4.3,0.44,1.05))
-			words.position.y = 1.98 + 0.025*d
+			words.position.y = 1.43 + 0.025*d
 			# From the ends of the shop counter, only expand the nearest offer.
-			var edge_on := token.visible and absf(camera.global_position.z-global_position.z)<d*0.52 and d>2.7
+			var edge_on := cost.visible and absf(camera.global_position.z-global_position.z)<d*0.52 and d>2.7
 			effect.visible = not edge_on
 			nameplate.visible = not edge_on
 
-static func altar(parent:Node3D,title:String,description:String,price:String="") -> Offering:
+# The shallow brass dish is flush enough to walk and fire across.
+static func tray(parent,hue):
+	var plate = M.pivot(parent,0,0,0)
+	plate.name = "Tray"
+	M.part(plate,"372132",0,0.096,0,0.59,0.079,0.59)
+	M.part(plate,"825337",0,0.132,0,0.64,0.054,0.64,0.08)
+	M.part(plate,"2b1c2b",0,0.161,0,0.55,0.03,0.55)
+	var trim = preload("sanctum.gd")
+	trim._ring(plate,0.182,0.6,0.032,"ffca73",0.48)
+	trim._ring(plate,0.193,0.38,0.012,hue,0.88)
+	for i in 4:
+		var a = i*PI/2
+		M.box(plate,hue,cos(a)*0.508,0.191,sin(a)*0.508,0.09,0.035,0.09,1.1).rotation.y = PI/4
+
+static func offering(parent:Node3D,title:String,description:String,price:String="") -> Offering:
 	var root := Offering.new()
 	parent.add_child(root)
 	var hue:String = HUES.get(title,"ffcf79")
-	for tier in [[0.08,1.28,0.16],[0.2,1.11,0.08],[0.49,0.85,0.5],[0.76,1.12,0.08],[0.85,1.27,0.11]]:
-		M.box(root,"392633",0,tier[0],0,tier[1],tier[2],tier[1])
-	for y in [0.17,0.27,0.71,0.81]:
-		var width := 1.22 if y<0.2 or y>0.8 else 1.0
-		M.box(root,"bb7e38",0,y,0,width,0.034,width,0.12)
-	M.part(root,"950320",0,0.905,0,0.57,0.035,0.57,0.32)
-	for i in 4:
-		var side := M.pivot(root,0,0,0)
-		side.rotation.y = i*PI/2
-		for s in [-1,1]:
-			M.box(side,"806046",s*0.354,0.49,0.43,0.082,0.48,0.068)
-			M.box(side,M.GOLD,s*0.105,0.57,0.44,0.032,0.32,0.034,0.14).rotation.z = s*0.79
-			M.part(side,"980f27",s*0.24,0.825,0.64,0.041,0.11+0.04*s,0.022)
-		M.box(side,M.GOLD,0,0.44,0.445,0.035,0.26,0.038)
-		M.box(side,"dd1129",0,0.48,0.48,0.112,0.112,0.036,0.64).rotation.z = PI/4
-		M.part(side,M.GOLD,0.52,0.968,0.52,0.094,0.071,0.094)
-		M.part(side,M.BONE,0.52,1.07,0.52,0.062,0.16,0.062,0.15,true)
-		M.part(side,"ff9134",0.52,1.223,0.52,0.034,0.065,0.034,3)
-	root.relic = M.pivot(root,0,1.48,0)
+	tray(root,hue)
+	root.relic = M.pivot(root,0,0.91,0)
+	root.relic.scale = Vector3.ONE*1.22
 	_sculpt(root.relic,title,hue)
 	var light := OmniLight3D.new()
 	root.add_child(light)
-	light.position.y = 1.37
+	light.position.y = 0.89
 	light.light_color = Color(hue)
 	light.light_energy = 1.5
 	light.omni_range = 2.3
-	root.words = M.pivot(root,0,2.48,0)
+	root.words = M.pivot(root,0,1.55,0)
 	for text in [description,title,""]:
 		var label := Label3D.new()
 		root.words.add_child(label)

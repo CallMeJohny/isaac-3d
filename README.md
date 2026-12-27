@@ -23,6 +23,13 @@ Use **F9** at the main menu to try any depth, creature, puzzle or relic combinat
 
 ## What's new
 
+| Split River · Hollow House | The Anvil · Grayhold |
+| --- | --- |
+| ![Two trenches and a bridge in the house](docs/screenshots/river.jpg) | ![A narrow entry into a four-winged arena](docs/screenshots/gate.jpg) |
+| Hold the bridge or flank along the walls. | Break a sightline through the ore or draw the pack into a side bay. |
+
+A crystal floats above your mechanical glove. It changes colour with your vessel, and up to five floating fragments show the relics you have collected. Rooms now have shafts of window light, pools of torchlight and contact shadows. Fractured ore reveals a glowing core.
+
 | Library | Shop |
 | --- | --- |
 | ![Two books in the Library](docs/screenshots/library.jpg) | ![Discounted relics at the market](docs/screenshots/shop.jpg) |
@@ -44,14 +51,14 @@ Open **Settings** from the main menu or pause screen to set Master, Music and SF
 | Location | Music |
 | --- | --- |
 | Menu and results | Before the Wound |
-| Hollow House | A Sea Without Light |
-| Grayhold | Afterglass |
+| Hollow House | Where the Bells Sank (slower, with a filtered hall reverb) |
+| Grayhold | Fall of Embers (faster, with a brighter percussion mix) |
 | The Ossuary | The Weight Below |
 | Saltworks | Hollow Tide |
 | Drowned Belfry | Where the Bells Sank |
 | Cinderfall | Fall of Embers |
 | The Living Core | Last Procession |
-| The Cortex | Afterglass (reprise) |
+| The Cortex | Afterglass |
 | The Sleeping Ward | Where the Bells Sank (reprise) |
 | Guardians | The Gnawing Crown |
 | Angel Room | The Mercy of Glass |
@@ -67,7 +74,7 @@ Each run has nine depths, each with 14 base rooms including a guardian. The gene
 
 Each floor starts in a safe room with open doors. By default, defeating one of the first eight guardians gives a 35% chance of an Angel Room, a 35% chance of a Devil Room and a 30% chance of neither. The result persists on return. Leave the shrine through the skull door to reach the hatch.
 
-- Wings and halo mark the Angel Room. Press **E** near the altar. There are seven gifts. Dawn Lance adds a piercing shot every third volley. Grace Thread cuts a second off the skill cooldown on each kill. Ward Bell reflects incoming shots for one second after skill use. Glass Choir adds two crystal shots every fourth volley. Mercy Star clears hostile shots within five metres on landing. Vesper freezes hostile projectiles for one second after a kill. Seraph Feather blocks one hit. Its protection recharges on each new floor. A second feather refreshes protection and restores one missing heart.
+- Wings and halo mark the Angel Room. Press **E** by the floating relic. There are seven gifts. Dawn Lance adds a piercing shot every third volley. Grace Thread cuts a second off the skill cooldown on each kill. Ward Bell reflects incoming shots for one second after skill use. Glass Choir adds two crystal shots every fourth volley. Mercy Star clears hostile shots within five metres on landing. Vesper freezes hostile projectiles for one second after a kill. Seraph Feather blocks one hit. Its protection recharges on each new floor. A second feather refreshes protection and restores one missing heart.
 - A horned mask marks the Devil Room. Ashen Horn costs two heart containers and adds 30% of base damage. Soul Tithe costs one container and restores one heart per copy every eight kills. Black Crown fires a ring when hit. Debt Chain adds up to 45% of base damage for held coins. Both cost one container. Hellmouth adds five embers every fourth volley for two containers. Two different deals appear, and all purchases leave at least one container.
 
 Player shots are cyan or blue. Enemy shots are red or pink. Wick fires single embers, Shears charges after winding up, Nautilus alternates between two and four shots, and Corona releases a ring of ten.
@@ -158,7 +165,7 @@ The game retains existing totals, achievements and discoveries in `user://marrow
 
 Both maps reveal visited rooms and their immediate neighbors. Gold outlines mark unexplored rooms, padlocks mark doors that need a key. Discovered rooms keep their proportions and door symbols. Each descent shows your next stop on a nine-depth route and starts a fresh map. A cyan arrow marks your position and facing. Green rooms are clear. Walk over coins, keys and hearts to collect them. A heart stays on the floor while you are at full health.
 
-The shop, treasury and boss each have one ordinary entrance. Walking up to a locked shop or treasury spends one key on the first visit. The route to the boss is always accessible without spending keys.
+The floor branches from the entrance and can form a loop. The shop, treasury, locked vault, sacrifice room and optional rooms each sit at a dead end. The boss waits at the farthest dead end. Walking up to a locked shop or treasury spends one key on the first visit. The route to the boss is always accessible without spending keys.
 
 After clearing a room, look for a mint-green crack in the masonry. Plant a bomb near it with **B**, then retreat. Bombs also break rocks and damage nearby enemies and the player. The hidden chamber contains a key, coins, a rune and Fossil Moon. Some chambers also hold a chest. Every fifth volley orbits you before flying out. Subsequent secret rooms offer a heart in place of another moon.
 
@@ -166,10 +173,21 @@ After clearing a room, look for a mint-green crack in the masonry. Plant a bomb 
 
 | Challenge Room | Sacrifice |
 | --- | --- |
-| ![The first wave approaches](docs/screenshots/challenge.jpg) | ![The offering seal](docs/screenshots/sacrifice.jpg) |
-| Press **E** in the circle to start three waves. Doors lock until victory. The third wave earns a gilded chest. | Walk onto the seal to trade 1 HP. Step away to reset it. At 1 HP, press **E** to confirm a lethal offering. |
+| ![Cursed, silver and golden chests before the fight](docs/screenshots/challenge.jpg) | ![The offering seal](docs/screenshots/sacrifice.jpg) |
+| Look around freely. **E** on a relic or chest locks the doors and starts three waves. You can still open the other chests during combat. | Walk onto the seal to trade 1 HP. Step away to reset it. At 1 HP, press **E** to confirm a lethal offering. |
 
-An offering has a 35% chance of a coin, 10% of a key, 10% of a bomb, 15% of a chest, 5% of a gilded chest and 25% of nothing. An ordinary chest contains a coin and a supply. Gilded chests hold two coins, a heart, a key and a bomb.
+Challenge Rooms have six battle layouts. The initial reward is a relic (35% while a relic is available), one chest (35%) or a group of chests (30%). You can walk away before claiming anything. An unaffordable chest leaves the doors open. The checkpoint remembers opened chests, trades, the current wave and defeated opponents.
+
+Each sacrifice can reveal a floating relic. The chance rises from 5% on the first two offerings to 10% on offerings three through five and 20% from the sixth onward. Other outcomes are a coin (35%), key (10%), bomb (10%), silver chest (15%), golden chest (5%) or nothing (the remaining chance).
+
+| Chest | Price | Chance of an extra relic |
+| --- | --- | --- |
+| Wooden | Free | 8% |
+| Silver | Free | 14% |
+| Golden | 1 key | 26% |
+| Cursed | 1 HP, requires at least 2 HP | 35% |
+
+Opening a chest gives supplies and rolls for a relic from the available pool. Loot rolls persist through reloading. Old golden chests keep their original price.
 
 Regular rooms pay out on clear. If you have no key on your first ordinary clear of the floor, it grants one. Otherwise, look for coins, a heart, a key, a bomb or a chest. About 12% of non-boss spawns bear a coloured mark. Each marked enemy has a 25% chance to drop its matching supply. The same mark also changes tactics.
 
@@ -182,9 +200,11 @@ Regular rooms pay out on clear. If you have no key on your first ordinary clear 
 
 ### Terrain
 
-Gold Rooms cycle through an open treasury, a raised pressure plate and twin plates guarded by spikes. Land on the amber plates to unlock the pedestal.
+![A floating relic in the Locked Vault](docs/screenshots/vault.jpg)
 
-Five combat layouts mix raised platforms, pits, spikes and boulders. Shoot a boulder twice to break it. Jump over spikes and pits. Falling into a pit returns you to the entrance. Neighbouring pits share an opening. Shots from either side hit solid cover and can pass above it. A cannonball breaks a boulder in one hit.
+The first Gold Room is open inside. Later floors cycle between zero, one and two seals. Cross the catwalk, time the alternating spikes or shoot through mineral cover to reach the seals. Completing the room bridges its pits and retracts the spikes. Your reward floats above a shallow brass tray.
+
+Each floor draws six distinct combat rooms from 18 designs. Corners, bridges, cover and enemy positions change together when the room rotates or mirrors. Ground enemies can flank around pits, teeth and cover and recalculate their route when a rock breaks. Shoot a boulder twice to break it. Jump over spikes and pits. Falling into a pit returns you to the entrance. Neighbouring pits share an opening. Shots from either side hit solid cover and can pass above it. A cannonball breaks a boulder in one hit.
 
 | The Vigil | Crossfire |
 | --- | --- |
@@ -203,13 +223,13 @@ Each floor has a movement puzzle and a shooting puzzle. Green marks a completed 
 
 Completed seals and selected weights persist on reload. Prior maze completions still count toward Wayfinder.
 
-Single relics appear on the central altar. In the purple Locked Vault a hanging key marks the altar.
+A single relic floats above a small tray in the center. In the purple Locked Vault, look for a hanging key.
 
 | Room | Exchange |
 | --- | --- |
 | Crown · Gold Room | 1 key to enter, one free relic inside |
 | Coin · Shop | 1 key to enter. Three offers for 3, 5 and 7 coins. One is discounted by 2. Chalice reduces each price by 2, down to 1. |
-| Drop · Sacrifice | Offer 1 HP for a chance at supplies or a chest |
+| Drop · Sacrifice | Offer 1 HP for a chance at a relic, supplies or a chest |
 | Lock · Locked Vault | 1 key for a relic |
 
 The shop sells one heart for 2 coins, one bomb for 3 and one key for 4. Restocking unsold relics costs 2 coins the first time and one more on every use. Swapped relics stay put.
@@ -238,7 +258,7 @@ Halo Shard and Black Seal cancel each other. Mouse Tail and Titan Root cancel th
 
 ## Active relics
 
-The middle stall carries an active relic while one remains available. You can carry one active relic. Taking another leaves your previous one on that pedestal with its remaining cooldown. Swapping back is free. Winning fights recharges your equipped relic.
+The middle stall carries an active relic while one remains available. You can carry one active relic. Taking another leaves your previous one above that tray with its remaining cooldown. Swapping back is free. Winning fights recharges your equipped relic.
 
 | Relic | Effect | Fights to recharge |
 | --- | --- | --- |
@@ -258,10 +278,12 @@ One local checkpoint records the map, depth, inventory and health. Entering a ro
 
 ## Developer lab
 
-Press **F9** at the main menu. Pick any depth and vessel, then choose a whole floor, a puzzle, a special room or a single enemy. The shop, library, challenge, sacrifice, secret and vault presets include test currency, bombs and a key. Tick any combination of passive relics and one active relic. Use the pocket selector to start with a specific card or rune. Every test includes the vessel's starting relic. Hover for descriptions. Lab progress stays in memory. Use **Esc** to return to the lab or main menu.
+Press **F9** at the main menu. Pick any depth and vessel, then choose a whole floor, a puzzle, a special room, a single enemy or any of the 18 named battle layouts. The shop, library, challenge, sacrifice, secret and vault presets include test currency, bombs and a key. Tick any combination of passive relics and one active relic. Use the pocket selector to start with a specific card or rune. Every test includes the vessel's starting relic. Hover for descriptions. Lab progress stays in memory. Use **Esc** to return to the lab or main menu.
 
 ## Development
 
+- Use `godot --headless --script test_formations.gd` to check floor branches, spawns and routes from all four doors. The pursuit and treasury tests cover pathfinding and six reward layouts.
+- Use `godot --resolution 1280x720 --disable-vsync --script test_duels.gd -- --formations` to play four ordinary combat rooms with scripted controls and normal damage.
 - Use `godot --headless --script test_spoils.gd` to check seeded room rolls, marked enemies, shops, chests and challenge checkpoints.
 - Run `test_synergy.gd` and `test_omens.gd` with the same options for the new relic combinations, cards and runes.
 - Use `godot --resolution 1280x720 --disable-vsync --script test_duels.gd -- --challenge` for three live challenge fights at normal damage. Append `--scaled` for a 70% render scale.

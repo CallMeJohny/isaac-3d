@@ -34,8 +34,40 @@ func _stroke(p: Vector3,q: Vector3,width: float,c: Color):
 	a._tri(a.stone,p-side,p+side,q-side,c)
 	a._tri(a.stone,q+side,q-side,p+side,c)
 
+func _moonlight(x: float, width: float):
+	var moon := Color("78bdff") if fort else Color("81caff")
+	var from := _at(x,3.8,.46)
+	var across := right*width
+	# A skewed, widening pool of light divided by the mullions. Floor trim
+	# rises to .039, so lay light just above it and below pickups.
+	var target := _at(x-signf(x)*.84,.041,4.78)
+	var near := _at(x-signf(x)*.21,.041,1.56)
+	a._halo(from-UP*1.16,across*1.29,UP*2.39,moon,.20)
+	a._halo(near.lerp(target,.5),across*1.4,inward*2.64,moon,.12)
+	for i in 4:
+		var u := i*.25-.487
+		var v := u+.224
+		var p := from+across*u
+		var q := from+across*v
+		var b := target+across*v*1.38
+		var e := target+across*u*1.38
+		for point in [p,q,b,p,b,e]:
+			a._ray_vertex(point,moon,.13 if point.y>1.0 else .0)
+		for j in 5:
+			var start := j*.2+.009
+			var end := start+.182
+			var c := near+across*u
+			var d := near+across*v
+			var l := c.lerp(e,start)
+			var r := d.lerp(b,start)
+			var m := d.lerp(b,end)
+			var n := c.lerp(e,end)
+			for point in [l,r,m,l,m,n]:
+				a._ray_vertex(point,moon,.26-.03*j)
+
 func _window(x: float):
 	var w := .91 if fort else 1.86
+	_moonlight(x,w)
 	var frame := STEEL if fort else OAK
 	_box(x,1.34,.213,w+.38,2.59,.18,frame)
 	_panel(x,1.45,.31,w,2.36,Color("284e82"),true)
@@ -71,6 +103,7 @@ func _hearth(x: float):
 		_box(x+i*.17,.08,.61,.039,.41,.054,IRON)
 	_box(x,.33,.607,1.62,.072,.054,IRON)
 	a._lamp(_at(x,.61,.44))
+	a._halo(_at(x,.86,.75),right*1.98,UP*1.9,Color("ff7222"),.31)
 
 func _books(x: float):
 	_box(x,.04,.16,2.77,3.5,.23,DARK)
@@ -174,6 +207,7 @@ func _wall(d: Vector3, id: int, wall: int):
 		_box(s,2.06,.538,.242,.207,.37,GOLD)
 		a._gem(_at(s,2.385,.661),.14,.413,Color("ffb454"))
 		a._gem(_at(s,2.335,.724),.098,.264,Color("fff1a7"))
+		a._halo(_at(s,2.43,.83),right*.85,UP*1.13,Color("ff912f"),.29)
 	_box(0,3.21,.17,3.99,.39,.61,STEEL if fort else OAK)
 	_box(0,3.6,.01,3.64,2.15,.22,STEEL if fort else DARK)
 	_box(0,3.7,.26,1.33,1.37,.26,GOLD)
@@ -254,5 +288,12 @@ func build(arena, id: int, layer: int) -> Array:
 			for k in [-1,1]:
 				a._block(p+Vector3(0,1.93,k*.574),.276,.19,.538,IRON)
 				a._gem(p+Vector3(0,2.28,k*.722),.137,.417,Color("ffa440"))
+				a._gem(p+Vector3(0,2.23,k*.792),.093,.261,Color("ffed98"))
+				a._halo(p+Vector3(0,2.37,k*.87),Vector3.RIGHT*.92,UP*1.35,Color("ff802e"),.33)
+	# Signed row coordinates let a single mirrored shadow pair cover both sides.
+	var near: Vector3 = pillars.front()
+	var far: Vector3 = pillars.back()
+	if a.surface:
+		a.surface.set_shader_parameter("columns",Vector4(absf(near.x),near.z,absf(far.x),far.z))
 	return pillars
 

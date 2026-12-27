@@ -9,6 +9,9 @@ const WARES = ["Heart","Bomb","Key"]
 const PRICES = [2,3,4]
 const COUNTER = [Vector3(-4,0,3.15),Vector3(4,0,3.15),Vector3(2.6,0,-3.55)]
 const REROLL = Vector3(-2.6,0,-3.55)
+const CHEST_HUES = {"Wooden":"c98555","Silver":"b3edff","Golden":"ffd35c","Cursed":"ff3b76"}
+const ITEM_ODDS = {"Wooden":8,"Silver":14,"Golden":26,"Cursed":35}
+var trays = {}
 var furniture = {}
 var chests = []
 var mine
@@ -61,8 +64,7 @@ func decorate(g,c):
 				var p = M.pivot(g.arena,0,0,0)
 				p.rotation.y = i*TAU/12
 				M.box(p,"ffab65",0,0.06,1.84,0.22,0.037,0.22,0.52).rotation.y = PI/4
-			if c.stage==0:
-				prompt = label(g.arena,Vector3.UP*1.35,"Three waves   /   Gilded chest")
+			prepare_challenge(g,c)
 		"Shop":
 			for j in WARES.size():
 				if WARES[j] in c.get("sold",[]):
@@ -90,19 +92,106 @@ func decorate(g,c):
 					M.part(g.arena,"cf7b65",0.78*cos(a),0.21,0.78*sin(a),0.095,0.24,0.095,0.42,true)
 				prompt = label(g.arena,Vector3.UP*1.22,"Offer 1 HP   /   Walk onto the seal")
 	for reward in c.get("chests",[]):
+		seed_chest(c,reward)
 		draw_chest(g,reward)
+	for i in c.get("prizes",[]).size():
+		show_prize(g,c,i)
+
+static func pool(g):
+	var reserved = g.items.duplicate()
+	for cell in g.dungeon.values():
+		reserved.append(cell.gift)
+		for offer in cell.get("stock",[])+cell.get("prizes",[]):
+			reserved.append(offer.title)
+	return g.arsenal.filter(func(k):return k not in reserved and k not in g.Plan.SPECIAL and g.ledger.available(k))
+
+func add_prize(g,c,pos,seed_id):
+	var choices = pool(g)
+	if choices.is_empty():
+		return false
+	if not c.has("prizes"):
+		c.prizes = []
+	c.prizes.append({title=choices[seed_id%choices.size()],pos=pos})
+	return true
+
+func show_prize(g,c,i):
+	var prize = c.prizes[i]
+	if prize.title=="":
+		return
+	var tray = g.Relics.offering(g.arena,prize.title,g.GIFTS_FPS[prize.title])
+	tray.position = prize.pos
+	trays[i] = tray
+
+# Seed the contents once on entry. An empty saved array means it was looted.
+func prepare_challenge(g,c):
+	if c.has("bait"):
+		return
+	if c.stage!=0:
+		# Runs saved in the old arena still earn their promised final chest.
+		return
+	c.bait = true
+	var roll = c.variant%100
+	if roll<35 and add_prize(g,c,Vector3.ZERO,c.variant/100):
+		return
+	var kinds = ["Silver"]
+	if roll>=90:
+		kinds = ["Cursed","Silver","Golden"]
+	elif roll>=80:
+		kinds = ["Silver","Golden"]
+	elif roll>=70:
+		kinds = ["Cursed","Silver"]
+	elif roll>=60:
+		kinds = ["Cursed"]
+	elif roll>=50:
+		kinds = ["Golden"]
+	c.chests = []
+	for i in kinds.size():
+		var p = Vector3.RIGHT*(i-(kinds.size()-1)*0.5)*3.2
+		c.chests.append({pos=p,kind=kinds[i]})
+
+static func seed_chest(c,reward):
+	if not reward.has("kind"):
+		# Older gilded chests had no key cost.
+		reward.kind = "Golden" if reward.get("gold",false) else "Wooden"
+		reward.legacy = true
+	if not reward.has("roll"):
+		var rng = RandomNumberGenerator.new()
+		c.chest_count = c.get("chest_count",0)+1
+		rng.seed = c.variant*1031+c.chest_count*127
+		reward.roll = rng.randi_range(0,99)
+		reward.pick = rng.randi()
 
 func draw_chest(g,reward):
 	var p = reward.pos
 	var root = M.pivot(g.arena,p.x,0,p.z)
-	var hue = "ffd35c" if reward.gold else "c98555"
-	M.box(root,"582b32",0,0.43,0,1.42,0.82,0.92)
-	M.box(root,hue,0,0.59,0,1.51,0.082,1.03,0.42)
+	var hue = CHEST_HUES[reward.kind]
+	var shell = {"Wooden":"582b32","Silver":"36435a","Golden":"844421","Cursed":"371733"}[reward.kind]
+	M.box(root,shell,0,0.35,0,1.31,0.58,0.86)
+	M.box(root,shell,0,0.71,0,1.39,0.22,0.94)
+	M.box(root,hue,0,0.59,0,1.44,0.068,0.96,0.45)
 	for side in [-1,1]:
-		M.box(root,hue,side*0.53,0.45,0,0.087,0.92,1.01,0.3)
-		M.box(root,hue,0,0.49,side*0.49,0.29,0.27,0.065,0.85).rotation.z = PI/4
-	S._ring(root,0.05,1.05,0.026,hue,0.72)
+		M.box(root,hue,side*0.49,0.45,0,0.092,0.83,0.97,0.35)
+		M.box(root,hue,0,0.5,side*0.49,0.27,0.27,0.066,0.77).rotation.z = PI/4
+		if reward.kind=="Golden":
+			M.part(root,"3c2031",0,0.54,side*0.54,0.065,0.065,0.026)
+			M.box(root,"3c2031",0,0.46,side*0.54,0.05,0.11,0.012)
+		elif reward.kind=="Cursed":
+			for i in 3:
+				M.part(root,"ff869a",side*0.49,0.95,i*0.31-0.31,0.082,0.15,0.082,0.58,true)
+		elif reward.kind=="Silver":
+			M.box(root,"447394",0,0.5,side*0.53,0.14,0.14,0.027,0.21).rotation.z = PI/4
+	S._ring(root,0.063,0.94,0.021,hue,0.74)
+	var tag = label(root,Vector3.UP*1.41,reward.kind+cost_label(reward))
+	tag.visibility_range_end = 8.5
+	tag.pixel_size = 0.00094
 	chests.append(root)
+
+static func cost_label(reward):
+	if reward.kind=="Golden" and not reward.get("legacy",false):
+		return "  /  1 key"
+	if reward.kind=="Cursed":
+		return "  /  1 HP"
+	return "  /  Free"
 
 func reward_point(g,origin):
 	# Prefer the centre. If a pit, raised block or altar occupies it, search outwards.
@@ -117,12 +206,13 @@ func reward_point(g,origin):
 			return candidate
 	return origin
 
-func chest(g,pos,gold=false):
+func chest(g,pos,kind="Wooden",legacy=false):
 	pos = reward_point(g,pos)
 	var cell = g.dungeon[g.here]
 	if not cell.has("chests"):
 		cell.chests = []
-	var reward = {pos=pos,gold=gold}
+	var reward = {pos=pos,kind=kind,legacy=legacy}
+	seed_chest(cell,reward)
 	cell.chests.append(reward)
 	draw_chest(g,reward)
 
@@ -208,18 +298,24 @@ static func mend(g,e,dt):
 				g.spark(unit.node.position+Vector3.UP,Color("ff5777"),0.51)
 			break
 
-static func offering(roll):
+static func offering(roll,count=1):
+	# A deeper offering replaces empty outcomes, never the guaranteed supplies.
+	var chance = 5 if count<=2 else (10 if count<=5 else 20)
+	if roll<chance: return "Relic"
 	if roll<25: return ""
 	if roll<60: return "Coin"
 	if roll<70: return "Key"
 	if roll<80: return "Bomb"
-	return "Chest" if roll<95 else "Gold"
+	return "Silver" if roll<95 else "Golden"
 
-func sacrifice(g,c):
+static func pay_heart(g):
 	g.hp -= 1
 	g.taken += 1
 	g.wash.color.a = 0.0042*g.settings.values.flash
 	g.score.effect("hurt")
+
+func sacrifice(g,c):
+	pay_heart(g)
 	armed = false
 	cooldown = 1.1
 	c.offerings += 1
@@ -228,13 +324,24 @@ func sacrifice(g,c):
 		return
 	var rng = RandomNumberGenerator.new()
 	rng.seed = c.variant*91+c.offerings
-	var gift = offering(rng.randi_range(0,99))
+	var gift = offering(rng.randi_range(0,99),c.offerings)
 	var p = Vector3.RIGHT.rotated(Vector3.UP,c.offerings*2.4)*3.1
-	if gift in ["Chest","Gold"]:
-		chest(g,p,gift=="Gold")
-	elif gift!="":
+	for i in 24:
+		if not chests.any(func(n):return n.position.distance_to(p)<2.1) and not trays.values().any(func(n):return n.position.distance_to(p)<2.1):
+			break
+		p = p.rotated(Vector3.UP,0.56)
+		if i==10:
+			p *= 1.48
+	if gift=="Relic":
+		if add_prize(g,c,p,rng.randi()):
+			show_prize(g,c,c.prizes.size()-1)
+		else:
+			gift = "Silver"
+	if gift in CHEST_HUES:
+		chest(g,p,gift)
+	elif gift!="" and gift!="Relic":
 		g.spawn_loot(p,gift)
-	g.hint = "Offering   /   "+("No reward" if gift=="" else ("Gilded chest" if gift=="Gold" else gift))
+	g.hint = "Offering %d   /   "%c.offerings+("No reward" if gift=="" else gift+(" chest" if gift in CHEST_HUES else ""))
 	g.hint_until = g.elapsed+1.1
 	prompt.text = "Step off to reset"
 	g.remember()
@@ -242,7 +349,9 @@ func sacrifice(g,c):
 func clear(g,c):
 	if c.mode=="Challenge Room":
 		c.stage = 4
-		chest(g,Vector3.ZERO,true)
+		c.erase("defeated")
+		if not c.has("bait"):
+			chest(g,Vector3.ZERO,"Golden",true)
 		return
 	if c.mode!="" or c.get("start",false):
 		return
@@ -256,7 +365,7 @@ func clear(g,c):
 			g.spawn_loot(p,"Key")
 			return
 	if g.room==6:
-		chest(g,p,true)
+		chest(g,p,"Golden")
 	elif roll<16:
 		chest(g,p)
 	else:
@@ -271,20 +380,15 @@ func reroll_cost(c):
 func restock(g,c):
 	if g.coins<reroll_cost(c):
 		return false
-	var reserved = g.items.duplicate()
-	for cell in g.dungeon.values():
-		reserved.append(cell.gift)
-		for offer in cell.get("stock",[]):
-			reserved.append(offer.title)
-	var pool = g.arsenal.filter(func(k):return k not in reserved and k not in g.Plan.SPECIAL)
+	var choices = pool(g)
 	var changed = false
 	for i in g.stalls.keys():
 		var offer = c.stock[i]
-		if offer.cost<=0 or pool.is_empty():
+		if offer.cost<=0 or choices.is_empty():
 			continue
-		offer.title = pool.pop_at((c.variant+i+c.get("rerolls",0))%pool.size())
+		offer.title = choices.pop_at((c.variant+i+c.get("rerolls",0))%choices.size())
 		g.stalls[i].queue_free()
-		var altar = g.Relics.altar(g.arena,offer.title,g.GIFTS_FPS[offer.title],g.offer_price(i))
+		var altar = g.Relics.offering(g.arena,offer.title,g.GIFTS_FPS[offer.title],g.offer_price(i))
 		altar.position = offer.pos
 		g.stalls[i] = altar
 		changed = true
@@ -308,29 +412,7 @@ func interact(g,c,feet):
 			elif g.hp==1 and armed:
 				g.hint = "Last heart   /   E to sacrifice your last HP"
 			return true
-	for j in chests.size():
-		var node = chests[j]
-		if feet.distance_to(node.position)<1.76:
-			var reward = c.chests[j]
-			g.hint = "E   Open gilded chest" if reward.gold else "E   Open chest"
-			if use:
-				var loot = ["Coin","Coin","Key","Bomb","Heart"] if reward.gold else ["Coin",["Bomb","Key","Heart"][c.variant%3]]
-				c.chests.remove_at(j)
-				chests.remove_at(j)
-				node.queue_free()
-				for i in loot.size():
-					g.spawn_loot(reward.pos+Vector3.RIGHT.rotated(Vector3.UP,i*TAU/loot.size())*0.83,loot[i])
-				g.score.effect("unlock")
-				g.remember()
-			return true
-	if c.mode=="Challenge Room" and c.stage==0 and feet.length()<1.65:
-		g.hint = "E   Accept three waves   /   Doors seal until victory"
-		if use:
-			prompt.queue_free()
-			c.done = false
-			g.unlocked = false
-			g.update_doors(false)
-			next_wave(g,c)
+	if claim(g,c,feet):
 		return true
 	if c.mode=="Shop":
 		if feet.distance_to(REROLL)<1.18:
@@ -360,6 +442,82 @@ func interact(g,c,feet):
 			return true
 	return false
 
+func claim(g,c,feet):
+	var dist = 1.76
+	var index = -1
+	var is_tray = false
+	for i in chests.size():
+		var d = feet.distance_to(chests[i].position)
+		if d<dist:
+			index = i
+			dist = d
+	for i in trays:
+		var d = feet.distance_to(trays[i].position)
+		if d<dist:
+			index = i
+			dist = d
+			is_tray = true
+	if index<0:
+		return false
+	var start = c.mode=="Challenge Room" and c.stage==0
+	var warning = "   /   Starts 3 waves" if start else ""
+	var use = g.requested and not g.auto_run
+	if is_tray:
+		var prize = c.prizes[index]
+		var swap = prize.title in g.Plan.ACTIVE and g.selected!=""
+		g.hint = ("E   Swap   " if swap else "E   Take   ")+prize.title+warning
+		if use:
+			if start:
+				seal(g,c)
+			# take_offer checkpoints both the exchange and the new wave together.
+			var replacement = g.take_offer(prize,"title",trays[index])
+			if replacement:
+				trays[index] = replacement
+			else:
+				trays.erase(index)
+			if start:
+				wave_hint(g,c)
+		return true
+	var reward = c.chests[index]
+	var locked = reward.kind=="Golden" and not reward.get("legacy",false)
+	var cursed = reward.kind=="Cursed"
+	g.hint = "E   Open "+reward.kind+" chest"+cost_label(reward)+warning
+	if locked and g.keys<1:
+		g.hint = "Golden chest   /   Need 1 key"
+	elif cursed and g.hp<=1:
+		g.hint = "Cursed chest   /   Need at least 2 HP"
+	elif use:
+		if locked:
+			g.keys -= 1
+		if cursed:
+			pay_heart(g)
+		chests[index].queue_free()
+		chests.remove_at(index)
+		c.chests.remove_at(index)
+		var loot = ["Coin",["Bomb","Key","Heart"][reward.pick%3]]
+		match reward.kind:
+			"Silver": loot.append("Coin")
+			"Golden":
+				loot = ["Coin","Coin","Bomb","Heart"]
+				if not locked:
+					loot.append("Key")
+			"Cursed": loot = ["Bomb","Key","Coin"]
+		if reward.roll<ITEM_ODDS[reward.kind] and add_prize(g,c,reward.pos,reward.pick):
+			show_prize(g,c,c.prizes.size()-1)
+		for i in loot.size():
+			g.spawn_loot(reward.pos+Vector3.RIGHT.rotated(Vector3.UP,i*TAU/loot.size())*0.83,loot[i])
+		g.score.effect("unlock")
+		if start:
+			seal(g,c)
+		g.remember()
+	return true
+
+func seal(g,c):
+	c.done = false
+	g.unlocked = false
+	g.update_doors(false)
+	next_wave(g,c)
+
 static func wave(g,c):
 	var pool = g.Enc.POOLS[g.depth-1]
 	var result = []
@@ -369,8 +527,11 @@ static func wave(g,c):
 
 func next_wave(g,c):
 	c.stage += 1
+	c.defeated = []
 	g.entry_delay = 1.12
 	g.spawn_wave(wave(g,c))
+	wave_hint(g,c)
+
+static func wave_hint(g,c):
 	g.hint = "Challenge   /   Wave %d of 3"%c.stage
 	g.hint_until = g.elapsed+2
-	g.remember()

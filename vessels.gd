@@ -116,15 +116,6 @@ static func portrait(i):
 		M.box(head,c,0,0.201,0.451,0.083,0.083,0.04,0.9).rotation.z = PI/4
 	return root
 
-static func cuff(gun,i):
-	var band = M.pivot(gun,0.032,-0.047,0.217)
-	band.rotation.x = 0.26
-	for j in 3:
-		M.part(band,COATS[i] if j==1 else GOLD,0,0,j*0.045,0.125+j*0.007,0.12+j*0.005,0.035)
-	for j in range(i+2):
-		var a = lerpf(-1.2,0.78,j/float(i+1))
-		M.part(band,COLORS[i],sin(a)*0.131,cos(a)*0.126,0.046,0.017,0.017,0.033,0.84,i in [1,2,5]).rotation.z = -a
-
 static func activate(g):
 	if g.skill_left>0:
 		return

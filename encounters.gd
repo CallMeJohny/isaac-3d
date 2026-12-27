@@ -48,7 +48,7 @@ const RADII = {
 static func radius(kind: String) -> float:
 	return RADII.get(kind,0.75)
 
-static func spawn_position(preferred: Vector3, camera: Vector3, dims: Vector3, obstacles: Array, foes: Array, kind: String, bay_scale: float) -> Vector3:
+static func spawn_position(preferred: Vector3, camera: Vector3, dims: Vector3, obstacles: Array, foes: Array, kind: String, bay_scale: float, walls:Array=[]) -> Vector3:
 	var player := Vector2(camera.x,camera.z)
 	var padding := maxf(0.9,radius(kind))
 	var rock_radius := bay_scale*0.77
@@ -64,6 +64,8 @@ static func spawn_position(preferred: Vector3, camera: Vector3, dims: Vector3, o
 				continue
 			var point := Vector2(candidate.x,candidate.z)
 			if point.distance_to(player)<5.0+padding:
+				continue
+			if walls.any(func(b): return b.grow(padding).has_point(candidate)):
 				continue
 			if obstacles.any(func(o): return point.distance_to(Vector2(o.x,o.z))<rock_radius+padding):
 				continue

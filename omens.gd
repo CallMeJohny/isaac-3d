@@ -146,8 +146,8 @@ func place(game,cell):
 		pickup.position.z = game.bounds.z-4.6
 		pickup.position.x = -1.1
 	elif cell.get("mode","")=="Secret Room":
-		pickup.position.z = 3
-	elif cell.has("trial"):
+		pickup.position = Vector3(2.8,0,3)
+	elif cell.has("trial") or cell.has("formation"):
 		pickup.position = game.spoils.reward_point(game,Vector3.ZERO)
 	var art = M.pivot(pickup,0,1.08,0)
 	M.box(art,tint,0,0,0,0.55,0.55 if rune else 0.81,0.08,0.45).rotation.z = PI/4 if rune else 0
@@ -171,7 +171,7 @@ func place(game,cell):
 	label.font = preload("marrow_incised.ttf")
 	label.font_size = 34
 	label.outline_size = 10
-	label.visibility_range_end = 12.0
+	label.visibility_range_end = 3.9 if cell.get("mode","")=="Secret Room" else 8.0
 	art.create_tween().set_loops().tween_property(art,"rotation:y",TAU,5.0).from(0.0)
 	var bob = art.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 	bob.tween_property(art,"position:y",1.17,0.75)

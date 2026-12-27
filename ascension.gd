@@ -122,21 +122,18 @@ static func shrine(parent: Node3D) -> Node3D:
 		spoke.rotation.y = i*TAU/24
 		M.box(spoke,GOLD,0,0.078,1.87,0.076,0.013,0.076,0.8).rotation.y = PI/4
 		M.part(spoke,IVORY,0,4.95,1.38,0.054,0.32 if i%2 else 0.58,0.054,0.48,true)
-	for tier in [[0.10,1.48,0.2],[0.24,1.18,0.09],[0.52,0.87,0.48],[0.80,1.1,0.09],[0.90,1.25,0.11]]:
-		M.box(root,IVORY if tier[2]>0.1 else GOLD,0,tier[0],0,tier[1],tier[2],tier[1],0.13)
-	_halo(root,0.48,0.023,0.96)
 	return root
 
 static func gift(parent: Node3D,title="Seraph Feather") -> Node3D:
 	var root := M.pivot(parent,0,0,0)
-	var idol := M.pivot(root,0,1.61,0)
+	var idol := M.pivot(root,0,0.99,0)
 	if title!="Seraph Feather":
 		var relics = preload("relics.gd")
 		relics._sculpt(idol,title,relics.HUES[title])
-		idol.scale = Vector3.ONE*1.65
+		idol.scale = Vector3.ONE*1.35
 		var bobber = idol.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-		bobber.tween_property(idol,"position:y",1.84,1.0)
-		bobber.tween_property(idol,"position:y",1.61,1.0)
+		bobber.tween_property(idol,"position:y",1.18,1.0)
+		bobber.tween_property(idol,"position:y",0.99,1.0)
 		return root
 	_halo(idol,0.31,0.029,0.43).rotation.x = 0.22
 	for side in [-1,1]:
@@ -149,7 +146,7 @@ static func gift(parent: Node3D,title="Seraph Feather") -> Node3D:
 		M.part(idol,GOLD,side*0.26,0.05,0,0.084,0.23,0.104,0.55).rotation.z = -side*0.58
 	_halo(idol,0.21,0.023,0)
 	var bob := idol.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	bob.tween_property(idol,"position:y",1.77,1.25)
-	bob.tween_property(idol,"position:y",1.61,1.25)
+	bob.tween_property(idol,"position:y",1.16,1.25)
+	bob.tween_property(idol,"position:y",0.99,1.25)
 	idol.create_tween().set_loops().tween_property(idol,"rotation:y",TAU,8.0).from(0.0)
 	return root

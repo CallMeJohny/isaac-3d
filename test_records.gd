@@ -105,7 +105,7 @@ func run():
 		while g.features.plates.size():
 			var plate = g.features.plates[0]
 			g.cam.position = plate.position+Vector3.UP*1.52
-			g.altitude = 1.0
+			g.altitude = plate.position.y
 			g.lift = 0
 			g._physics_process(1.0/60)
 		assert(g.unlocked and g.relic)

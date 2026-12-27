@@ -3,6 +3,7 @@ extends Node3D
 # Batch the static scenery into one mesh per material.
 var surface: ShaderMaterial
 var has_glass := false
+var radiance: SurfaceTool
 var stone := SurfaceTool.new()
 var glow := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
@@ -219,7 +220,39 @@ func doors(dirs: Array, unlocked: bool, icons := {}):
 		preload("door.gd").new().build(self,d,unlocked,icons.get(world_dir,"normal"))
 	_finish(gate_group, not dirs.is_empty())
 
+# One additive batch per room for soft pools, window light and candle haloes.
+# Vertex falloff keeps this inexpensive on the compatibility renderer.
+func _ray_vertex(p: Vector3, c: Color, strength: float):
+	if not radiance:
+		radiance = SurfaceTool.new()
+		radiance.begin(Mesh.PRIMITIVE_TRIANGLES)
+	radiance.set_color(Color(c,strength))
+	radiance.add_vertex(p)
+
+func _halo(p: Vector3, u: Vector3, v: Vector3, c: Color, strength: float):
+	for i in 12:
+		var t := i*TAU/12
+		var b := t+TAU/12
+		_ray_vertex(p,c,strength)
+		_ray_vertex(p+u*cos(t)+v*sin(t),c,0)
+		_ray_vertex(p+u*cos(b)+v*sin(b),c,0)
+
 func _finish(parent: Node3D, lit_geometry := true):
+	if radiance:
+		var light := StandardMaterial3D.new()
+		light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		light.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		light.cull_mode = BaseMaterial3D.CULL_DISABLED
+		light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		light.disable_fog = true
+		light.vertex_color_use_as_albedo = true
+		light.vertex_color_is_srgb = true
+		radiance.set_material(light)
+		var rays := MeshInstance3D.new()
+		rays.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rays.mesh = radiance.commit()
+		parent.add_child(rays)
+		radiance = null
 	for s in [stone,glow]:
 		if s == glow and not lit_geometry:
 			s.clear()

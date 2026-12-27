@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform int depth_id = 1;
 uniform vec3 mineral : source_color;
+uniform vec4 columns = vec4(0.0);
 varying vec3 local;
 varying vec2 plane;
 varying float horizontal;
@@ -24,12 +25,26 @@ void fragment(){
 	float coarse = 0.58+0.48*stone+0.31*pits;
 	float relief = 0.7;
 	ROUGHNESS = 0.88;
-	if(depth_id == 1){
+	if(depth_id == 0){
+		// Incise the backing walls only. Door plugs and trim keep their bevels.
+		if(max(abs(local.x)-10.0,abs(local.z)-6.0)>0.0 && horizontal<0.5){
+			vec2 joint = plane/vec2(1.37,.64);
+			joint.x += .5*mod(floor(joint.y),2.0);
+			vec2 seam = abs(fract(joint)-.5)*vec2(1.37,.64);
+			float edge = min(.685-seam.x,.32-seam.y) + (pits-.5)*.021;
+			coarse *= .41+.59*smoothstep(.002,.021,edge);
+			coarse += .17*(1.0-smoothstep(.02,.052,edge))*smoothstep(.007,.02,edge);
+		}
+		float veins = abs(stone*.74+weather*.26-.55);
+		coarse += .19*(1.0-smoothstep(.005,.021,veins))*floor_mask;
+		ROUGHNESS = mix(.87,.48+.17*weather,floor_mask);
+	}else if(depth_id == 1){
 		float oak = texture(grain,vec2(uv.x*0.56,uv.y*8.0+stone*0.4)).r;
-		coarse *= 0.64+oak*0.69;
-		ROUGHNESS = 0.63;
+		coarse *= .50+oak*.87;
+		ROUGHNESS = .47+.32*oak;
 	}else if(depth_id == 2){
 		base = mix(base,vec3(0.23,0.31,0.33),smoothstep(0.51,0.8,weather)*0.45);
+		ROUGHNESS = mix(.84,.38+.29*weather,floor_mask);
 		METALLIC = 0.17;
 	}else if(depth_id == 3){
 		float vein = abs(weather+stone*0.21-0.58);
@@ -56,6 +71,18 @@ void fragment(){
 	}
 	float edge = min(10.0-abs(local.x),6.0-abs(local.z));
 	float contact = mix(0.62,1.0,smoothstep(0.0,1.5,mix(local.y,edge,floor_mask)));
+	if(depth_id <= 2){
+		// Directional falloff below the rafters, and soft contact shadows
+		// at the two mirrored rows of load-bearing columns.
+		contact *= 1.0-.54*smoothstep(3.35,6.0,local.y);
+		if(columns.x>0.0 && floor_mask>.5){
+			vec2 pos = vec2(abs(local.x),local.z);
+			vec2 a = pos-columns.xy;
+			vec2 b = pos-columns.zw;
+			float dist = min(dot(a,a),dot(b,b));
+			contact *= .32+.68*smoothstep(.28,2.52,dist);
+		}
+	}
 	ALBEDO = base*coarse*contact;
 	// Screen derivatives give a shallow pitted surface without another texture.
 	float height = stone*0.75+pits*0.25;

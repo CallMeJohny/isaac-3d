@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Formations = preload("formations.gd")
 const DIRS = [Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
 const ANGEL_CHANCE := 0.35
 const DEVIL_CHANCE := 0.35
@@ -130,14 +131,32 @@ static func set_puzzle(cell,depth):
 
 static func floor_points() -> Array:
 	var order = [Vector2i.ZERO]
+	# Attach a frontier cell through one door. Occasionally close a loop
+	# between branches, with enough leaves left for the optional encounters.
+	var links := randi_range(0,1)
 	var branches = DIRS.duplicate()
 	branches.shuffle()
-	for d in branches.slice(0,3):
-		order.append(d)
+	order.append_array(branches.slice(0,randi_range(2,3)))
 	while order.size()<14:
-		var p = order.pick_random()+DIRS.pick_random()
-		if not order.has(p) and abs(p.x)<=3 and abs(p.y)<=3:
-			order.append(p)
+		var frontier := []
+		var joins := []
+		for origin in order:
+			for d in DIRS:
+				var p:Vector2i = origin+d
+				if order.has(p) or abs(p.x)>3 or abs(p.y)>3:
+					continue
+				var adjacent = DIRS.filter(func(v):return order.has(p+v)).size()
+				if adjacent==1:
+					frontier.append(p)
+				elif adjacent==2 and links>0 and order.size()>=6:
+					joins.append(p)
+		if not joins.is_empty() and randf()<0.32:
+			order.append(joins.pick_random())
+			links -= 1
+		elif not frontier.is_empty():
+			order.append(frontier.pick_random())
+		else:
+			break
 	return order
 
 const BOOKS = ["Book of Cinders","Tide Codex","Mercy Psalm","Hunter Folio"]
@@ -145,7 +164,7 @@ const BONUS = ["Library","Challenge Room"]
 const LAB_ROOMS = ["Shop","Library","Challenge Room","Sacrifice","Secret Room","Locked Vault"]
 const CHANCES = {"Library":30,"Challenge Room":50}
 
-static func annex(plan,mode,seed_id,pool):
+static func side_branches(plan):
 	var spaces = []
 	for p in plan:
 		var c = plan[p]
@@ -157,15 +176,10 @@ static func annex(plan,mode,seed_id,pool):
 				continue
 			if DIRS.filter(func(v):return plan.has(q+v)).size()==1:
 				spaces.append(q)
-	if spaces.is_empty():
-		# A crowded floor can still attach a branch to a safe, unkeyed room.
-		for p in plan:
-			if plan[p].mode not in ["Sacrifice","Locked Vault"]:
-				continue
-			for d in DIRS:
-				var q = p+d
-				if not plan.has(q) and DIRS.filter(func(v):return plan.has(q+v)).size()==1:
-					spaces.append(q)
+	return spaces
+
+static func annex(plan,mode,seed_id,pool):
+	var spaces = side_branches(plan)
 	if spaces.is_empty():
 		return false
 	var pos = spaces[seed_id%spaces.size()]
@@ -188,8 +202,25 @@ static func annex(plan,mode,seed_id,pool):
 	return true
 
 static func generate(pool:Array,depth:=1):
+	# A secret and two independent optional rooms must fit without turning
+	# a reward room into a through route. Roll the odds only after laying out space.
+	while true:
+		var plan = build_floor(pool,depth)
+		if plan.is_empty():
+			continue
+		var rng = RandomNumberGenerator.new()
+		rng.seed = plan[Vector2i.ZERO].variant*101+depth
+		var remaining = pool.filter(func(key):
+			return key in ACTIVE and not plan.values().any(func(c):
+				return c.gift==key or c.get("stock",[]).any(func(s):return s.title==key)))
+		for mode in BONUS:
+			if rng.randi_range(0,99)<CHANCES[mode]:
+				annex(plan,mode,rng.randi(),remaining if not remaining.is_empty() else pool)
+		return plan
+
+static func build_floor(pool:Array,depth:int):
 	var order = floor_points()
-	while order.filter(func(p):return dead_end(order,p)).size()<3:
+	while order.size()<14 or order.filter(func(p):return dead_end(order,p)).size()<5:
 		order = floor_points()
 	var queue = [Vector2i.ZERO]
 	for i in 14:
@@ -197,7 +228,7 @@ static func generate(pool:Array,depth:=1):
 			var p = queue[i]+d
 			if order.has(p) and not queue.has(p):
 				queue.append(p)
-	# Reserve the farthest dead end for the boss and two others for keyed rooms.
+	# The boss guards the farthest leaf. The other four special rooms are detours.
 	for j in range(queue.size()-1,0,-1):
 		if dead_end(queue,queue[j]):
 			var boss = queue.pop_at(j)
@@ -207,13 +238,12 @@ static func generate(pool:Array,depth:=1):
 	types.shuffle()
 	var special = range(1,13)
 	special.shuffle()
-	var locked = special.filter(func(i):return dead_end(queue,queue[i]))
-	special.erase(locked[0])
-	special.erase(locked[1])
-	special.push_front(locked[0])
+	var leaves = special.filter(func(i):return dead_end(queue,queue[i]))
 	var modes = ["Shop","Sacrifice","Locked Vault","Gold Room"]
 	var gold = modes.find("Gold Room")
-	special.insert(gold,locked[1])
+	for i in modes.size():
+		special.erase(leaves[i])
+		special.insert(i,leaves[i])
 	var available = pool.filter(func(k): return k not in SPECIAL)
 	# Reserve the middle stall for an active item while one is still available.
 	var active_index = available.find_custom(func(k): return k in ACTIVE)
@@ -224,7 +254,7 @@ static func generate(pool:Array,depth:=1):
 	for i in 14:
 		var kind = 1 if i==0 else (3 if i==12 else (6 if i==13 else types.pop_back()))
 		var pos = Vector3.ZERO
-		var shape = [Vector3(2,1,2),Vector3(1.65,1,1.65),Vector3(1.08,1,3),Vector3(1.2,1,2.0/0.6)][i%4] if i>0 and i<12 else Vector3(2,1,2)
+		var shape = Vector3(1.35,1,1.35) if i==0 else Vector3(2,1,2)
 		var index = special.find(i)
 		var mode = modes[index] if index>=0 and index<modes.size() else ""
 		if mode in ["Gold Room","Shop","Sacrifice","Locked Vault"]:
@@ -253,6 +283,9 @@ static func generate(pool:Array,depth:=1):
 		cell.trial = variants[i]
 		if cell.trial>=5:
 			set_puzzle(cell,depth)
+		else:
+			Formations.assign(cell,cell.trial*3+randi_range(0,2))
+	Formations.assign(result[queue[special[modes.size()]]],15+randi_range(0,2))
 	result[Vector2i.ZERO].start = true
 	result[queue[special[gold]]].challenge = (depth-1)%3
 	# Keep the hidden chamber off the map until the wall is broken.
@@ -265,13 +298,12 @@ static func generate(pool:Array,depth:=1):
 		for d in DIRS:
 			if not result.has(origin+d) and (origin+d-queue[-1]).length_squared()!=1:
 				result[origin].crack = d
-				var rng = RandomNumberGenerator.new()
-				rng.seed = result[Vector2i.ZERO].variant*101+depth
-				for mode in BONUS:
-					if rng.randi_range(0,99)<CHANCES[mode]:
-						annex(result,mode,rng.randi(),available if mode=="Library" and available.any(func(k):return k in ACTIVE) else pool)
-				return result
-	return result
+				var branches = side_branches(result)
+				if branches.size()>=2 and branches.all(func(a):
+					return branches.any(func(b):return a.distance_squared_to(b)>1)):
+					return result
+				result[origin].erase("crack")
+	return {}
 
 static func expose(plan,origin,owned):
 	var d = plan[origin].crack
@@ -285,7 +317,7 @@ static func expose(plan,origin,owned):
 	plan[origin+d] = {type=1,shape=Vector3.ONE,variant=variant,mode="Secret Room",origin=origin,
 		done=false,drops=loot,gift="" if "Fossil Moon" in owned else "Fossil Moon",altar=Vector3.ZERO}
 	if variant%3==0:
-		plan[origin+d].chests = [{pos=Vector3(0,0,-3),gold=variant%9==0}]
+		plan[origin+d].chests = [{pos=Vector3(0,0,-3),kind="Golden" if variant%9==0 else "Wooden"}]
 	return true
 
 static func route(plan,start,keys:=0):

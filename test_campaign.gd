@@ -40,6 +40,7 @@ func run():
 		if i%45==0:
 			await process_frame
 		if frames>6500:
+			print("Navigation ",game.dungeon[game.here]," exits ",game.exits," bounds ",game.bounds," goal ",game.Plan.route(game.dungeon,game.here,game.keys)," keys ",game.keys," unlocked ",game.unlocked)
 			print("Stalled ",game.cam.position," targets ",game.foes.size()," relic ",game.relic," drops ",game.loot_nodes.size()," routing ",game.routing)
 			if game.loot_nodes.size():
 				print(game.loot_nodes[0].position)

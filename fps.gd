@@ -1,12 +1,12 @@
 extends "res://forest.gd"
 
 const M = preload("models.gd")
-var gun:Node3D
+const Gauntlet = preload("gauntlet.gd")
+var gun:Gauntlet
 var flash:OmniLight3D
 var ui := CanvasLayer.new()
 const Flesh = preload("flesh.gd")
 var eye_ui = preload("eye_hud.gd").new()
-var artery:Node3D
 var bolts := []
 var wrist := 0.0
 var trigger := false
@@ -45,7 +45,6 @@ var xp := 0
 var altitude := 0.0
 var lift := 0.0
 var jump_queued := false
-var supporting_hand:Node3D
 var idle := 0.0
 var shield := false
 var orbiting:Node3D
@@ -319,7 +318,13 @@ func start_lab(index,floor_num,enemy,gear,pocket=""):
 	for item in gear:
 		if item not in items:
 			receive(item)
-	if enemy in Plan.LAB_ROOMS:
+	if enemy in Plan.Formations.TITLES:
+		here = dungeon.keys().filter(func(p):return dungeon[p].has("formation"))[0]
+		var cell = dungeon[here]
+		Plan.Formations.assign(cell,Plan.Formations.TITLES.find(enemy))
+		room = cell.type
+		chamber()
+	elif enemy in Plan.LAB_ROOMS:
 		var locate = func(p):return dungeon[p].mode==enemy
 		if enemy in Plan.BONUS and not dungeon.keys().any(locate):
 			Plan.annex(dungeon,enemy,158,GIFTS_FPS.keys())
@@ -417,23 +422,19 @@ func begin(index,data={}):
 	room = dungeon[here].type
 	if is_instance_valid(gun):
 		gun.free()
-	var hand = Flesh.artery_hand(cam)
-	gun = hand[0]
-	V.cuff(gun,role)
-	gun.scale = Vector3.ONE*0.81
-	artery = hand[1]
-	supporting_hand = Flesh.assist(gun)
+	cam.fov = settings.values.fov
+	gun = Gauntlet.new()
+	gun.build(cam,role)
 	idle = 0
 	flash = OmniLight3D.new()
 	gun.add_child(flash)
-	flash.position = Vector3(0,0.17,-0.64)
+	flash.position = Vector3(0,21,-40)
 	flash.omni_range = 7
-	flash.light_color = Color("ff9c45")
+	flash.light_color = Color("52deff")
 	flash.light_energy = 0
-	for item in GIFTS_FPS:
-		if item in items and item not in Plan.ACTIVE:
-			Flesh.mutate(artery,item)
-	cam.fov = settings.values.fov
+	for item in items:
+		if item in GIFTS_FPS and item not in Plan.ACTIVE:
+			gun.attune(item)
 	wash.color = Color(0.65,0,0,0)
 	unpause()
 	chamber()
@@ -517,7 +518,7 @@ func chamber(lobby=false):
 	bolts.clear()
 	update_doors(false,lobby)
 	if mode=="Angel Room":
-		obstacles = [Vector3(0,0.96,0)]
+		obstacles = []
 		for x in [-2.48,2.48]:
 			for z in [-2.48,2.48]:
 				obstacles.append(Vector3(x,5.4,z))
@@ -531,7 +532,7 @@ func chamber(lobby=false):
 				obstacles.append(Vector3(x,5.4,z))
 	else:
 		obstacles = Vault.build(architecture,room,style) if style<=5 else preload("depth_effects.gd").scenery(architecture,style)
-	if not lobby and here!=Vector2i.ZERO and style<8 and not decorated and not dungeon[here].has("trial"):
+	if not lobby and here!=Vector2i.ZERO and style<8 and not decorated and not dungeon[here].has("trial") and not dungeon[here].has("formation"):
 		obstacles.append_array(Vault.barriers(architecture,room,mini(style,5),dungeon[here].get("variant",room)))
 	for i in obstacles.size():
 		var block:Vector3 = obstacles[i]
@@ -598,6 +599,13 @@ func chamber(lobby=false):
 		refresh()
 	remember()
 	hint = DEPTHS[depth-1]+"    •    M   Map" if here==Vector2i.ZERO else (cell.mode if cell.mode else TITLES[room-1])
+	if cell.has("formation"):
+		hint = Plan.Formations.TITLES[cell.formation]
+	if mode=="Challenge Room":
+		if cell.stage==0:
+			hint = "Take a relic or open a chest   /   Three waves"
+		elif not cell.done:
+			spoils.wave_hint(self,cell)
 	if depth>=8 and not cell.done and room==6:
 		hint = "The Synapse   /   Leave the marked memories" if depth==8 else "My reflection   /   "+V.NAMES[role]
 	if features.board and not cell.done:
@@ -609,21 +617,31 @@ func spawn_wave(wave):
 	var spawn_blocks = obstacles.duplicate()
 	for hazard in features.hazards:
 		spawn_blocks.append_array(hazard.get("cells",[hazard.pos]))
+	var challenge = dungeon[here].mode=="Challenge Room"
+	var anchors := []
+	if dungeon[here].has("formation") and room!=6:
+		anchors = Plan.Formations.formation(dungeon[here],dims)
 	for i in wave.size():
+		if challenge and i in dungeon[here].get("defeated",[]):
+			continue
 		var kind = wave[i]
 		ledger.encounter(kind)
 		var pos = Vector3([0,-2.5,2.5,7,-7,0,-8][i],0,[-3,-2,-3,0,0,0,-4][i])*dims
+		if not anchors.is_empty():
+			pos = anchors[i]
 		var n = Enc.build(kind,role)
 		preload("carapace.gd").dress(n,kind)
 		arena.add_child(n)
 		preload("atmosphere.gd").shadow(n,Enc.radius(kind))
-		n.position = Enc.spawn_position(pos,cam.position,dims,spawn_blocks,foes,kind,architecture.scale.x)
+		n.position = Enc.spawn_position(pos,cam.position,dims,spawn_blocks,foes,kind,architecture.scale.x,features.barriers)
 		var life = [9,12,15,18,21,24,28,32,36][depth-1] * (1.1 if room==3 else 1.0)
 		if kind in BOSSES:
 			life = [145,210,270,330,400,480,570,670,780][depth-1]
 		elif kind in ["sentry","kiln","marrow","guard"]:
 			life *= 1.45
 		foes.append({node=n,k=kind,hp=life,max_hp=life,warned=false,vulnerable=kind not in ["sentry","burrower"],r=Enc.radius(kind),timer=randf_range(1.4,3.4),slow=0.0,poison=0.0,heading=Vector3.ZERO})
+		if challenge:
+			foes.back().wave_slot = i
 		spoils.carrier(self,foes.back(),i)
 
 func remember():
@@ -652,11 +670,19 @@ func move_speed() -> float:
 	return V.SPEED[role]*(1.2 if "Tendon" in items else 1.0)*(1.18 if "Wind Spur" in items else 1.0)
 
 func wall_limit(pos:Vector3,r:float,height=0.0):
-	# Maze walls reach above the maximum jump, including Hollow Bone.
+	# Solid corner bays extend up to the ceiling.
 	for box in features.barriers:
 		var near = pos.clamp(box.position,box.end)
 		var away = (pos-near)*Vector3(1,0,1)
-		if away.length_squared()<r*r:
+		if away.is_zero_approx():
+			# Eject inward after a teleport or a push through the inside corner.
+			var dx = signf(box.get_center().x)*(box.size.x*.5+r)+pos.x-box.get_center().x
+			var dz = signf(box.get_center().z)*(box.size.z*.5+r)+pos.z-box.get_center().z
+			if absf(dx)<absf(dz):
+				pos.x -= dx
+			else:
+				pos.z -= dz
+		elif away.length_squared()<r*r:
 			pos += away.normalized()*(r-away.length())
 	for o in obstacles:
 		if height>=o.y-0.03:
@@ -949,7 +975,7 @@ func blast(repeat=false):
 	if "Glass Choir" in items and volleys%4==0:
 		angles.append_array([-2.2,2.2])
 	for a in angles:
-		var start = artery.to_global(Vector3(a*0.009,0.014,-0.096))
+		var start = gun.focus.global_position+cam.basis.x*a*0.007
 		var goal = cam.position+forward*10.0+cam.basis.x*a*0.28
 		var velocity = start.direction_to(goal)*(19 if "Clot" in items else 26)*(1.4 if "Red Lens" in items else 1.0)
 		var shot = launch(start,velocity,1.0,{})
@@ -962,7 +988,7 @@ func blast(repeat=false):
 			shot.phase = float(a)
 
 func special_shot(angle,multiplier,flags):
-	var start = artery.to_global(Vector3(0,0.014,-0.096))
+	var start = gun.focus.global_position
 	var aim = start.direction_to(cam.position-cam.basis.z*10).rotated(Vector3.UP,angle)
 	launch(start,aim*32,multiplier,flags)
 	kick = 1
@@ -1128,6 +1154,11 @@ func advance_bolts(dt):
 			bolts.erase(shot)
 	for e in foes.duplicate():
 		if e.hp<=0:
+			if e.has("wave_slot"):
+				var cell = dungeon[here]
+				if not cell.has("defeated"):
+					cell.defeated = []
+				cell.defeated.append(e.wave_slot)
 			kills += 1
 			Synergy.death(self,e)
 			var award = depth*(100 if e.k in BOSSES else 10)
@@ -1175,6 +1206,9 @@ func advance_bolts(dt):
 			score.effect("boss" if e.k in BOSSES else ("shriek" if e.k in ["wasp","moth"] else "death"))
 
 func is_blocked(p,mine:=false):
+	for box in features.barriers:
+		if box.has_point(p):
+			return true
 	for o in obstacles:
 		var radius = 0.85 if features.solids.has(o) else architecture.scale.x*0.68
 		if p.y<o.y and Vector2(o.x-p.x,o.z-p.z).length()<radius:
@@ -1287,6 +1321,8 @@ func _physics_process(dt):
 				if routing:
 					goal = world(Plan.route(dungeon,here,keys))*bounds
 			requested = true
+			if dungeon[here].has("formation") or dungeon[here].mode=="Challenge Room":
+				goal = preload("pursuit.gd").waypoint(self,goal)
 			move = Vector3(goal.x-cam.position.x,0,goal.z-cam.position.z).normalized()
 			if (dungeon[here].mode in ROOM_LIGHTS or (unlocked and not features.solids.is_empty())) and altitude==0 and ticks%60==0:
 				jump_queued = true
@@ -1346,12 +1382,7 @@ func _physics_process(dt):
 	var grip = clampf(minf(idle-3.6,5.6-idle)*2.5,0,1)
 	if idle>10:
 		idle = 0
-	supporting_hand.visible = grip>0
-	supporting_hand.position = Vector3(-0.55,-0.22,0.06)*(1-smoothstep(0,1,grip))
-	gun.position = Vector3(0.245+0.006*sin(bob*0.5),-0.292+kick*0.008+0.005*cos(bob)+0.005*sin(elapsed*2)+0.036*grip,-0.59+kick*0.009)
-	gun.rotation = Vector3(-0.09+0.09*wrist,0.19,-0.12+0.08*wrist)
-	var pulse = 1.0+0.055*sin(elapsed*8)+0.26*kick
-	artery.scale = Vector3(pulse,pulse,1)
+	gun.pose(elapsed,bob,wrist,kick,smoothstep(0,1,grip),cam.fov,settings.values.flash*0.01)
 	if trigger and wrist>=1 and cooldown<=0:
 		trigger = false
 		blast()
@@ -1441,12 +1472,16 @@ func _physics_process(dt):
 		v.y = 0
 		if e.slow>0:
 			v *= 0 if "Hoarfrost" in items and e.slow>1.68 else 0.52
-		if e.k not in ["sentry","burrower","artery"]:
-			var next = wall_limit(n.position+v*dt,0.5)
-			if next.distance_to(n.position)<v.length()*dt*0.25:
-				next = wall_limit(n.position+dir.cross(Vector3.UP)*2*dt,0.5)
-			n.position = next.clamp(-bounds+Vector3(0.8,-3,0.8),bounds+Vector3(-0.8,3, -0.8))
-		keep_view_clear(e,feet)
+		var mobile = e.k not in ["sentry","burrower","artery"]
+		if mobile and not flying and room!=6 and (dungeon[here].has("formation") or dungeon[here].mode=="Challenge Room") and e.k not in BOSSES:
+			preload("pursuit.gd").move(self,e,feet,v,dt)
+		else:
+			if mobile:
+				var next = wall_limit(n.position+v*dt,0.5)
+				if next.distance_to(n.position)<v.length()*dt*0.25:
+					next = wall_limit(n.position+dir.cross(Vector3.UP)*2*dt,0.5)
+				n.position = next.clamp(-bounds+Vector3(0.8,-3,0.8),bounds+Vector3(-0.8,3, -0.8))
+			keep_view_clear(e,feet)
 		if e.k=="reflection" and e.get("last_volley",0)!=volleys:
 			e.last_volley = volleys
 			if e.get("delay",-1.0)<0:
@@ -1495,6 +1530,7 @@ func _physics_process(dt):
 		var cleared = dungeon[here]
 		if cleared.mode=="Challenge Room" and cleared.stage in [1,2]:
 			spoils.next_wave(self,cleared)
+			remember()
 			return
 		spoils.clear(self,cleared)
 		var reveal := ""
@@ -1608,18 +1644,16 @@ func open_gates(restored := false):
 			var offer = cell.stock[i]
 			if offer.title=="":
 				continue
-			var stall = Relics.altar(arena,offer.title,GIFTS_FPS[offer.title],offer_price(i))
+			var stall = Relics.offering(arena,offer.title,GIFTS_FPS[offer.title],offer_price(i))
 			stall.position = offer.pos
 			stalls[i] = stall
-			obstacles.append(offer.pos+Vector3.UP*0.94)
 	elif cell.mode=="Angel Room" and cell.gift!="":
 		relic = Ascension.gift(arena,cell.gift)
+		Relics.tray(relic,"ffe5a0")
 	elif cell.gift!="":
 		var price = "" if cell.get("swapped",false) else {"Sacrifice":"2 heart containers","Locked Vault":"1 key"}.get(cell.mode,"")
-		relic = Relics.altar(arena,cell.gift,GIFTS_FPS[cell.gift],price)
+		relic = Relics.offering(arena,cell.gift,GIFTS_FPS[cell.gift],price)
 		relic.position = cell.altar
-		if cell.mode in ["Gold Room","Sacrifice","Secret Room","Locked Vault"]:
-			obstacles.append(cell.altar+Vector3.UP*0.94)
 
 # Return the old relic to this exact slot, preserving each relic's charge.
 func take_offer(offer: Dictionary, field: String, old_node: Node3D):
@@ -1632,10 +1666,8 @@ func take_offer(offer: Dictionary, field: String, old_node: Node3D):
 	if previous!="":
 		offer.remaining = recharge
 		offer.swapped = true
-		replacement = Relics.altar(arena,previous,GIFTS_FPS[previous])
+		replacement = Relics.offering(arena,previous,GIFTS_FPS[previous])
 		replacement.position = old_node.position
-	else:
-		obstacles.erase(old_node.position+Vector3.UP*0.94)
 	receive(reward,remaining)
 	return replacement
 
@@ -1661,7 +1693,7 @@ func receive(reward: String, remaining := 0):
 		"Blood Pact": hp = maxi(1,hp-1)
 	equip_passives()
 	if not repeat_feather and reward not in Plan.ACTIVE and items.count(reward)==1:
-		Flesh.mutate(artery,reward)
+		gun.attune(reward)
 	hint = reward+"   •   "+GIFTS_FPS[reward]
 	hint_until = elapsed+2
 	score.effect("item")
@@ -1719,6 +1751,8 @@ func interact(feet):
 		if unlocked:
 			remember()
 	if not unlocked:
+		if dungeon[here].mode=="Challenge Room":
+			spoils.claim(self,dungeon[here],feet)
 		return
 	features.wall_hint(self,feet)
 	var cell = dungeon[here]
@@ -1743,7 +1777,6 @@ func interact(feet):
 				for other in stalls.keys():
 					if other!=i:
 						cell.stock[other].title = ""
-						obstacles.erase(stalls[other].position+Vector3.UP*0.94)
 						stalls[other].queue_free()
 						stalls.erase(other)
 			if cell.mode=="Devil Room":

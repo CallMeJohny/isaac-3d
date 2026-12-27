@@ -11,7 +11,7 @@ func run():
 	score.config_path = "res://.godot/audio-test.cfg"
 	assert(score.track==score.MENU)
 	assert(score.FLOORS.size()==game.DEPTHS.size())
-	var tracks = [score.MENU,score.BOSS]+score.SHRINES.values()
+	var tracks = [score.MENU,score.BOSS,"a_sea_without_light"]+score.SHRINES.values()
 	for floor_theme in score.FLOORS:
 		if floor_theme not in tracks:
 			tracks.append(floor_theme)
@@ -26,6 +26,19 @@ func run():
 			await create_timer(0.35).timeout
 			assert(score.players[0].playing and score.players[0].get_playback_position()<1)
 	assert(seen.size()==11)
+	for d in [1,2]:
+		score.enter_room(d,"",false)
+		assert(score.track!=["a_sea_without_light","afterglass"][d-1])
+		assert(score.players[0].bus==game.DEPTHS[d-1])
+		assert(score.players[0].pitch_scale<1 if d==1 else score.players[0].pitch_scale>1)
+		var bus = AudioServer.get_bus_index(score.players[0].bus)
+		assert(AudioServer.get_bus_send(bus)=="Music" and AudioServer.get_bus_effect_count(bus)>0)
+		score.enter_room(d,"",true)
+		assert(score.players[0].bus=="Music" and score.players[0].pitch_scale==1.0)
+	score.enter_room(1,"",false)
+	score.enter_room(5,"",false)
+	assert(score.players[0].bus=="Music" and score.players[0].pitch_scale==1.0)
+	assert(score.floor_position==0.0)
 	if score.playback:
 		score.enter_room(1,"",false)
 		await create_timer(1.0).timeout

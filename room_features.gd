@@ -76,25 +76,14 @@ func try_wall(game,p,radius=3.4):
 	game.remember()
 	return true
 
+var vault
+
 func treasury(game,cell):
 	puzzle = true
 	progress = cell.get("progress",{})
 	cell.progress = progress
-	for i in cell.challenge:
-		var pos = Vector3(-3.7 if i==0 else 3.7,0,-1.7 if i==0 else 1.7)
-		var top = pos+Vector3.UP*1.0
-		Trials.platform(game.arena,pos,1.0)
-		game.obstacles.append(top)
-		solids[top] = true
-		var pressed = cell.done or progress.has(top)
-		var plate = Trials.plate(game.arena,top,pressed)
-		if not pressed:
-			plates.append(plate)
-		if cell.challenge==2:
-			var trap = Vector3(pos.x,0,-pos.z*0.34)
-			Hazards.spikes(game.arena,trap)
-			hazards.append({pos=trap,kind="spikes"})
-
+	vault = preload("treasury.gd").new()
+	vault.build(game,self,cell)
 
 func setup(game, cell: Dictionary):
 	spawn = game.cam.position
@@ -103,9 +92,9 @@ func setup(game, cell: Dictionary):
 	if cell.get("challenge",0)>0:
 		treasury(game,cell)
 		return
-	if not cell.has("trial"):
+	if not cell.has("trial") and not cell.has("formation") and cell.mode!="Challenge Room":
 		return
-	puzzle = cell.trial>=5
+	puzzle = cell.get("trial",-1)>=5
 	progress = cell.get("progress",{})
 	cell.progress = progress
 	if cell.has("pattern"):
@@ -115,7 +104,15 @@ func setup(game, cell: Dictionary):
 			bridge(game)
 		return
 	var tiles := []
-	for obj in Trials.layout(cell.trial,game.dims,game.obstacles,cell.get("variant",0),game.architecture.scale.x):
+	var objects:Array
+	if cell.mode=="Challenge Room":
+		objects = preload("gauntlet_arena.gd").layout(game,cell)
+	elif cell.has("formation"):
+		objects = preload("formations.gd").layout(game,cell)
+	else:
+		# Keep the layout of an existing checkpoint, including its damaged rocks.
+		objects = Trials.layout(cell.trial,game.dims,game.obstacles,cell.get("variant",0),game.architecture.scale.x)
+	for obj in objects:
 		var pos: Vector3 = obj.pos
 		var top: Vector3 = pos+Vector3.UP*obj.height
 		match obj.kind:
@@ -173,6 +170,8 @@ func tick(game, feet: Vector3,dt:=1.0/60):
 		board.tick(game,feet,dt)
 	else:
 		step_plates(game,feet)
+		if vault:
+			vault.tick(game,self,dt)
 	for hazard in hazards:
 		var raised = true
 		if board and board.complete and hazard.kind=="spikes":
@@ -220,6 +219,8 @@ func recover(game,dt: float):
 		via_center = true
 
 func demo_target(game) -> Vector3:
+	if vault:
+		return vault.demo_target(game,self)
 	if board:
 		return board.demo_target(game)
 	var feet := Vector3(game.cam.position.x,0,game.cam.position.z)

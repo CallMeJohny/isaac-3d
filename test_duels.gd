@@ -60,6 +60,12 @@ func run():
 			[6,8,"synapse",["Split","Fang","Echo","Dawn Lance","Ratchet","Wind Spur","Grace Thread","Red Oath","Frost"],true],
 			[7,9,"reflection",["Fang","Echo","Glass Choir","Hellmouth","Split","Ratchet","Grace Thread","Quicksilver","Red Oath","Ward Bell"],true],
 			[8,9,"reflection",["Fang","Chain","Clot","Echo","Twins","Red Oath","Ratchet","Vital Sight","Quicksilver","Dawn Lance"],true]]
+	if "--formations" in OS.get_cmdline_user_args():
+		scenarios = [
+			[0,1,"The Arcade",[],true],
+			[1,2,"Scissor Gate",["Spring Nail","Fang"],true],
+			[2,5,"The Narrows",["Fang","Split","Ratchet","Frost"],true],
+			[4,9,"The Crossing",["Fang","Split","Chain","Ratchet","Pulse Pearl","Frost","Vital Sight"],true]]
 	if "--challenge" in OS.get_cmdline_user_args():
 		scenarios = [
 			[0,1,"Challenge Room",[],true],
@@ -77,9 +83,13 @@ func run():
 		else:
 			g.start_lab(scenario[0],scenario[1],scenario[2],scenario[3])
 		if scenario[2]=="Challenge Room":
-			g.cam.position = Vector3.UP*g.eye_height()
+			var cell = g.dungeon[g.here]
+			var bait = cell.prizes[0] if g.spoils.trays.size() else cell.chests[0]
+			if bait.get("kind")=="Golden":
+				g.keys = maxi(g.keys,1)
+			g.cam.position = bait.pos+Vector3.UP*g.eye_height()
 			g.requested = true
-			g.interact(Vector3.ZERO)
+			g.interact(bait.pos)
 			g.requested = false
 			assert(g.dungeon[g.here].stage==1)
 		assert(not g.auto_run and g.lab)
