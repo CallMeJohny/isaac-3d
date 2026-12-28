@@ -1,18 +1,27 @@
 extends Node
 
 const FLOORS = [
-	"where_the_bells_sank", "fall_of_embers", "the_weight_below", "hollow_tide",
-	"where_the_bells_sank", "fall_of_embers", "last_procession", "afterglass", "where_the_bells_sank", "a_sea_without_light"
+	"paper_lanterns", "iron_parade", "marrow_dance", "salt_and_static", "below_the_tide",
+	"firewalk", "pulse_engine", "sleeping_synapses", "ward_at_dawn", "the_sky_opens"
 ]
 const MENU := "before_the_wound"
-const BOSS := "the_gnawing_crown"
-const SHRINES := {"Angel Room":"the_mercy_of_glass", "Devil Room":"debts_in_iron"}
+const BOSS := "crown_of_teeth"
+const SHRINES := {"Angel Room":"featherlight", "Devil Room":"infernal_contract"}
+const ROOMS := {
+	"Shop":"copper_waltz", "Library":"ink_and_dust", "Gold Room":"sun_key",
+	"Locked Vault":"amethyst", "Secret Room":"loose_stone", "Sacrifice":"red_votive",
+	"Challenge Room":"the_wager"
+}
+const CHALLENGE := "last_stake"
+const PUZZLE := "clockwork"
 const EARLY_MIXES = {1:"Hollow House", 2:"Grayhold", 10:"Open Sky"}
 var players: Array[AudioStreamPlayer] = []
 var track := ""
 var fade: Tween
 var floor_position := 0.0
 var current_depth := 0
+var preview_origin := ""
+var preview_position := 0.0
 var playback := DisplayServer.get_name()!="headless" or "--test-playback" in OS.get_cmdline_user_args()
 
 const GAINS = {
@@ -78,18 +87,18 @@ func configure_rooms():
 			AudioServer.add_bus_effect(i,air)
 		elif depth==1:
 			var veil := AudioEffectLowPassFilter.new()
-			veil.cutoff_hz = 3950
+			veil.cutoff_hz = 11500
 			veil.resonance = 0.26
 			AudioServer.add_bus_effect(i,veil)
 			var hall := AudioEffectReverb.new()
 			hall.room_size = 0.76
 			hall.damping = 0.66
-			hall.wet = 0.23
-			hall.dry = 0.9
+			hall.wet = 0.10
+			hall.dry = 0.96
 			AudioServer.add_bus_effect(i,hall)
 		else:
 			var eq := AudioEffectEQ6.new()
-			var gains := [1.5,0.0,-2.5,-1.0,1.5,0.5]
+			var gains := [0.7,0.0,-1.0,-0.5,0.7,0.25]
 			for band in gains.size():
 				eq.set_band_gain_db(band,gains[band])
 			AudioServer.add_bus_effect(i,eq)
@@ -131,12 +140,33 @@ func effect(cue:String):
 		voice.play()
 
 
-func enter_room(depth:int, mode:String, fighting_boss:bool):
+func special_rooms() -> Dictionary:
+	var rooms := ROOMS.duplicate()
+	rooms["Challenge waves"] = CHALLENGE
+	rooms["Puzzle Room"] = PUZZLE
+	rooms.merge(SHRINES)
+	return rooms
+
+func titles() -> Array:
+	return [MENU]+FLOORS+[BOSS]+special_rooms().values()
+
+func enter_room(depth:int, mode:String, fighting_boss:bool, challenge_active:=false, puzzle:=false):
 	if current_depth!=depth:
 		current_depth = depth
 		floor_position = 0.0
-	var next_track: String = SHRINES.get(mode,FLOORS[depth-1])
-	change_track(BOSS if fighting_boss and depth!=10 else next_track)
+	var title: String = FLOORS[depth-1]
+	if depth!=10:
+		if fighting_boss:
+			title = BOSS
+		elif mode=="Challenge Room" and challenge_active:
+			title = CHALLENGE
+		elif mode in ROOMS:
+			title = ROOMS[mode]
+		elif mode in SHRINES:
+			title = SHRINES[mode]
+		elif puzzle:
+			title = PUZZLE
+	change_track(title)
 
 var cue:Tween
 
@@ -156,35 +186,73 @@ func flight_cue(stage:int):
 
 
 func change_track(title:String):
+	if title==MENU:
+		current_depth = 0
+		floor_position = 0.0
 	var mix := "Music"
-	if current_depth in EARLY_MIXES and title==FLOORS[current_depth-1]:
+	var on_floor: bool = current_depth>0 and title==FLOORS[current_depth-1]
+	if on_floor and current_depth in EARLY_MIXES:
 		mix = EARLY_MIXES[current_depth]
-	if title==track and players[0].bus==mix:
+	if not preview_origin.is_empty():
+		preview_origin = ""
+	elif title==track and players[0].bus==mix:
 		return
-	if cue:
-		cue.kill()
-	var previous := players[0]
-	var next := players[1]
-	if track!=title and current_depth>0 and previous.playing and track==FLOORS[current_depth-1]:
-		floor_position = previous.get_playback_position()
+	elif current_depth>0 and players[0].playing and track==FLOORS[current_depth-1]:
+		floor_position = players[0].get_playback_position()
+	_switch(title,mix,floor_position if on_floor else 0.0)
+
+# The jukebox plays the dry recording, without changing exploration bookmarks.
+func preview(title:String):
+	if preview_origin.is_empty():
+		preview_origin = track
+		preview_position = players[0].get_playback_position() if players[0].playing else 0.0
+	_switch(title,"Music",0.0,true)
+
+func end_preview():
+	if preview_origin.is_empty():
+		return
+	var title := preview_origin
+	preview_origin = ""
+	_switch(title,"Music",preview_position,true)
+
+func _switch(title:String,mix:String,offset:float,restart:=false):
 	var stream := load("res://audio/music/%s.ogg" % title) as AudioStreamOggVorbis
 	if not stream:
 		push_error("Missing track "+title)
 		return
 	stream.loop = true
+	if cue:
+		cue.kill()
+	if title==track and players[0].bus==mix and players[0].playing:
+		players[0].stream_paused = false
+		if restart:
+			players[0].seek(offset)
+		return
 	track = title
 	if fade:
 		fade.kill()
-	next.stop()
-	next.stream = stream
-	next.bus = mix
-	next.pitch_scale = 0.84 if mix=="Hollow House" else (1.065 if mix=="Grayhold" else 1.0)
+	# Backtracking mid-fade can bring a still-playing loop back up. When a
+	# third song is requested, keep the louder voice as the outgoing one.
+	var reuse := players[1].playing and players[1].stream==stream and players[1].bus==mix
+	if not reuse and players[1].playing and players[1].volume_linear>players[0].volume_linear:
+		players.reverse()
+	var previous := players[0]
+	var next := players[1]
+	if not reuse:
+		next.stop()
+		next.stream = stream
+		next.bus = mix
+		next.volume_linear = 0.0
+	next.stream_paused = false
+	next.pitch_scale = 1.0
 	players.reverse()
 	if not playback:
 		return
-	next.volume_linear = 0.0
-	next.play(floor_position if title in FLOORS else 0.0)
+	if not reuse:
+		next.play(offset)
+	elif restart:
+		next.seek(offset)
 	fade = create_tween().set_parallel()
-	fade.tween_property(previous,"volume_linear",0.0,0.65)
-	fade.tween_property(next,"volume_linear",0.48,0.85)
+	fade.tween_property(previous,"volume_linear",0.0,0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	fade.tween_property(next,"volume_linear",0.48,0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	fade.chain().tween_callback(previous.stop)

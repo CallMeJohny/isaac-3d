@@ -6,7 +6,7 @@
 
 Descend from the Hollow House into a living brain and a hospital caught in a dream. Experiment with relics, find secret chambers and learn to dodge your own attacks. Survive the duel in the ward to take flight above the clouds.
 
-**[The descent](#the-descent) · [Vessels and unlocks](#records-and-vessels) · [Puzzles](#exploring) · [Developer lab](#developer-lab)**
+**[Soundtrack](#soundtrack) · [The descent](#the-descent) · [Vessels and unlocks](#records-and-vessels) · [Puzzles](#exploring) · [Developer lab](#developer-lab)**
 
 ![The Last Custodian rises over a city suspended under an eclipse](docs/screenshots/sky.jpg)
 
@@ -64,22 +64,43 @@ A crystal floats above your mechanical glove. It changes colour with your vessel
 
 Open **Settings** from the main menu or pause screen to set Master, Music and SFX. Adjust sensitivity, invert Y, field of view, head motion, crosshair size, shot and hit flashes, fullscreen, VSync and frame rate there too. Lower **3D scale** to render the world at 85%, 70% or 55% while keeping the interface at full resolution. **F8** mutes music or restores its previous level. Settings are stored separately from checkpoints in `user://audio.cfg` and `user://view.cfg`.
 
-| Location | Music |
-| --- | --- |
-| Menu and results | Before the Wound |
-| Hollow House | Where the Bells Sank (slower, with a filtered hall reverb) |
-| Grayhold | Fall of Embers (faster, with a brighter percussion mix) |
-| The Ossuary | The Weight Below |
-| Saltworks | Hollow Tide |
-| Drowned Belfry | Where the Bells Sank |
-| Cinderfall | Fall of Embers |
-| The Living Core | Last Procession |
-| The Cortex | Afterglass |
-| The Sleeping Ward | Where the Bells Sank (reprise) |
-| The Open Sky | A Sea Without Light (exclusive mix with phase-dependent tempo, filter and reverb) |
-| Guardians on I–IX | The Gnawing Crown |
-| Angel Room | The Mercy of Glass |
-| Devil Room | Debts in Iron |
+### Soundtrack
+
+![Soundtrack player with The Sky Opens selected](docs/screenshots/soundtrack.jpg)
+
+Open **Soundtrack** beside Developer lab on the main menu to listen without starting a run. Use **1 / 2** for the two lists, **Left / Right** to skip, **Space** to pause and **Esc** to return. Click the timeline to seek.
+
+The new score runs **18 minutes and 55 seconds** before looping. Paper Lanterns introduces a short rising phrase on muted keys. It returns over a heartbeat in Ward at Dawn and opens out over the drums of The Sky Opens. The guardian's three phases change the speed and filtering of the final track.
+
+| Location | Music | Length |
+| --- | --- | ---: |
+| Hollow House | [Paper Lanterns](audio/music/paper_lanterns.ogg) | 1:04 |
+| Grayhold | [Iron Parade](audio/music/iron_parade.ogg) | 1:06 |
+| The Ossuary | [Marrow Dance](audio/music/marrow_dance.ogg) | 1:04 |
+| Saltworks | [Salt and Static](audio/music/salt_and_static.ogg) | 0:56 |
+| Drowned Belfry | [Below the Tide](audio/music/below_the_tide.ogg) | 1:04 |
+| Cinderfall | [Firewalk](audio/music/firewalk.ogg) | 0:56 |
+| The Living Core | [Pulse Engine](audio/music/pulse_engine.ogg) | 1:01 |
+| The Cortex | [Sleeping Synapses](audio/music/sleeping_synapses.ogg) | 1:12 |
+| The Sleeping Ward | [Ward at Dawn](audio/music/ward_at_dawn.ogg) | 1:15 |
+| The Open Sky | [The Sky Opens](audio/music/the_sky_opens.ogg) | 1:26 |
+| Shop | [Copper Waltz](audio/music/copper_waltz.ogg) | 0:34 |
+| Library | [Ink and Dust](audio/music/ink_and_dust.ogg) | 0:37 |
+| Gold Room | [Sun Key](audio/music/sun_key.ogg) | 0:32 |
+| Locked Vault | [Amethyst](audio/music/amethyst.ogg) | 0:31 |
+| Secret Room | [Loose Stone](audio/music/loose_stone.ogg) | 0:44 |
+| Sacrifice | [Red Votive](audio/music/red_votive.ogg) | 0:41 |
+| Puzzles | [Clockwork](audio/music/clockwork.ogg) | 0:38 |
+| Challenge Room · before claiming a prize | [The Wager](audio/music/the_wager.ogg) | 0:34 |
+| Challenge Room · waves | [Last Stake](audio/music/last_stake.ogg) | 0:47 |
+| Angel Room | [Featherlight](audio/music/featherlight.ogg) | 0:40 |
+| Devil Room | [Infernal Contract](audio/music/infernal_contract.ogg) | 0:37 |
+| Guardians on I–IX | [Crown of Teeth](audio/music/crown_of_teeth.ogg) | 0:56 |
+| Menu and results | [Before the Wound](audio/music/before_the_wound.ogg) | 1:04 |
+
+The Wager follows you into the Challenge Room. Taking a prize brings in Last Stake, which plays across all waves. The calmer theme returns after the last kill. Special rooms crossfade back to the floor music at the point where you left it.
+
+The 22 arrangements use short instrument samples and percussion cut from the project's original mixes and sound effects. The main menu retains its original recording.
 
 An ascending chime announces an Angel Room. A descending impact announces a Devil Room. Each cue plays once on the SFX bus when the door appears. Entering the room changes the music. Leaving resumes the floor track.
 
@@ -331,6 +352,8 @@ One local checkpoint records the map, depth, inventory and health. Entering a ro
 Press **F9** at the main menu. Choose **The Open Sky → Full floor** for flight, or **Heart Gallery** to try all six hearts in the Hollow House. The final guardian always uses the sky arena. Ground encounters selected on depth X use the ward. Pick a vessel, then choose a whole floor, a puzzle, a special room, a single enemy or any of the 18 named battle layouts. The shop, library, challenge, sacrifice, secret and vault presets include test currency, bombs and a key. Tick any combination of passive relics and one active relic. Use the pocket selector to start with a specific card or rune. Every test includes the vessel's starting relic. Hover for descriptions. Lab progress stays in memory. Use **Esc** to return to the lab or main menu.
 
 ## Development
+
+- Use `godot --script test_audio.gd` to play all 23 loops, check crossfades and confirm floor position after a detour. Run `godot --script test_jukebox.gd` to check both soundtrack lists, pause, seeking and restoration of the menu music.
 
 - Use `godot --headless --script test_formations.gd` to check floor branches, spawns and routes from all four doors. The pursuit and treasury tests cover pathfinding and six reward layouts.
 - Use `godot --resolution 1280x720 --disable-vsync --script test_duels.gd -- --formations` to play four ordinary combat rooms with scripted controls and normal damage.

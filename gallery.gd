@@ -20,7 +20,7 @@ func gallery():
 	if "--title-only" in OS.get_cmdline_user_args():
 		quit()
 		return
-	if "--readme" in OS.get_cmdline_user_args():
+	if "--readme" in OS.get_cmdline_user_args() or "--music-only" in OS.get_cmdline_user_args():
 		await readme(game)
 		quit()
 		return
@@ -65,6 +65,15 @@ func preview(name):
 func readme(game):
 	game.testing = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://docs/screenshots"))
+	var player = game.menu.open_music()
+	player.choose(9)
+	await preview("soundtrack")
+	player.close()
+	if "--music-only" in OS.get_cmdline_user_args():
+		for voice in game.score.players:
+			voice.stop()
+		await create_timer(.3).timeout
+		return
 	game.menu.select(6)
 	await preview("vessels")
 	for row in [[8,"synapse",7],[9,"reflection",0],[8,"The Vigil",6],[1,"Crossfire",4]]:

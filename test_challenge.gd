@@ -34,21 +34,25 @@ func run():
 		for j in 28:
 			g._physics_process(1.0/60)
 		assert(g.here==p and g.unlocked and not g.foes.size())
+		assert(g.score.track==g.score.ROOMS["Challenge Room"])
 		if not duel:
 			continue
 		g.requested = true
 		g.interact(Vector3.ZERO)
 		g.requested = false
 		assert(not g.unlocked and g.foes.size()==1)
+		assert(g.score.track==g.score.CHALLENGE)
 		var first = g.foes[0].k
 		assert(first in g.BOSSES)
 		for j in 2:
 			if j==1:
 				g.resume_save()
+				assert(g.score.track==g.score.CHALLENGE)
 				assert(g.foes.size()==1 and g.foes[0].k!=first and g.foes[0].k in g.BOSSES)
 			g.foes[0].hp = 0
 			g._physics_process(1.0/60)
 		assert(g.unlocked and g.dungeon[p].stage==4 and not g.next_depth)
+		assert(g.score.track==g.score.ROOMS["Challenge Room"])
 		assert(not g.Plan.challenge_locked(g.dungeon[p],g.cap,g.cap))
 		await process_frame
 	print("PASS: nine health gates, normal and boss entries, two guardians, wave reload and permanent clear")

@@ -354,6 +354,7 @@ func sacrifice(g,c):
 func clear(g,c):
 	if c.mode=="Challenge Room":
 		c.stage = 4
+		g.score.enter_room(g.depth,c.mode,false)
 		c.erase("defeated")
 		if not c.has("bait"):
 			chest(g,Vector3.ZERO,"Golden",true)
@@ -524,6 +525,7 @@ func seal(g,c):
 	g.unlocked = false
 	g.update_doors(false)
 	next_wave(g,c)
+	g.score.enter_room(g.depth,c.mode,false,true)
 
 static func wave_count(c):
 	return 2 if c.get("guardians",false) else 3

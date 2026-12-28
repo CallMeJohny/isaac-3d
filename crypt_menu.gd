@@ -85,7 +85,7 @@ func backdrop():
 	bg.size = Vector2(1280,720)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bg)
-	if game.state in ["end","lab_setup"]:
+	if game.state in ["end","lab_setup","soundtrack"]:
 		return
 	text_at("M   A   R   R   O   W   W   A   K   E" if game.state!="menu" else "B   E   N   E   A   T   H       T   H   E       S   K   I   N",80,66,16,GOLD)
 
@@ -137,8 +137,17 @@ func home():
 	button("Records",80,484,120,game.ledger.toggle)
 	button("Settings",210,484,104,open_audio)
 	button("Quit",324,484,116,get_tree().quit)
-	button("Developer lab    /    F9",80,546,360,open_lab)
+	button("Developer lab / F9",80,546,193,open_lab).add_theme_font_size_override("font_size",16)
+	button("Soundtrack",283,546,157,open_music)
 	text_at("WASD   Move     LMB   Fire     RMB   Skill     Space   Jump     E   Take     Q   Relic     B   Bomb     F   Pocket     M   Map     Tab   Records     I   Stats",80,655,15,GOLD)
+
+func open_music():
+	game.state = "soundtrack"
+	backdrop()
+	var room = preload("music_room.gd").new()
+	panel.add_child(room)
+	room.open(self)
+	return room
 
 func select(i):
 	game.state = "select"

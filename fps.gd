@@ -643,7 +643,7 @@ func chamber(lobby=false):
 			spawn_loot(drop[0],drop[1],false)
 	spawn_wave(wave)
 	map_ui.discover(dungeon,here)
-	score.enter_room(depth,mode,room==6 and not cell.done)
+	score.enter_room(depth,mode,room==6 and not cell.done,mode=="Challenge Room" and not cell.done,circuit)
 	if cell.done:
 		open_gates(true)
 		refresh()

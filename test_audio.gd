@@ -11,45 +11,80 @@ func run():
 	score.config_path = "res://.godot/audio-test.cfg"
 	assert(score.track==score.MENU)
 	assert(score.FLOORS.size()==game.DEPTHS.size())
-	var tracks = [score.MENU,score.BOSS]+score.SHRINES.values()
-	for floor_theme in score.FLOORS:
-		if floor_theme not in tracks:
-			tracks.append(floor_theme)
+	var tracks = score.titles()
+	assert(tracks.size()==23 and score.special_rooms().size()==11)
 	var seen := {}
 	for title in tracks:
 		score.change_track(title)
 		var song = score.players[0].stream
-		assert(song.loop and song.get_length()>35 and not seen.has(song.resource_path))
+		assert(score.track==title and song and song.loop and not seen.has(song.resource_path))
+		assert(song.resource_path=="res://audio/music/%s.ogg"%title)
+		assert(song.get_length()>=(35.0 if title in score.FLOORS else 18.0))
 		seen[song.resource_path] = true
 		if score.playback:
 			score.players[0].seek(song.get_length()-0.12)
 			await create_timer(0.35).timeout
 			assert(score.players[0].playing and score.players[0].get_playback_position()<1)
-	assert(seen.size()==11)
-	for d in [1,2]:
+	assert(seen.size()==23)
+	for d in range(1,11):
 		score.enter_room(d,"",false)
-		assert(score.track!=["a_sea_without_light","afterglass"][d-1])
-		assert(score.players[0].bus==game.DEPTHS[d-1])
-		assert(score.players[0].pitch_scale<1 if d==1 else score.players[0].pitch_scale>1)
-		var bus = AudioServer.get_bus_index(score.players[0].bus)
-		assert(AudioServer.get_bus_send(bus)=="Music" and AudioServer.get_bus_effect_count(bus)>0)
+		assert(score.track==score.FLOORS[d-1] and score.players[0].pitch_scale==1.0)
+		if d in [1,2,10]:
+			assert(score.players[0].bus==score.EARLY_MIXES[d])
+			var bus = AudioServer.get_bus_index(score.players[0].bus)
+			assert(AudioServer.get_bus_send(bus)=="Music" and AudioServer.get_bus_effect_count(bus)>0)
+		else:
+			assert(score.players[0].bus=="Music")
 		score.enter_room(d,"",true)
+		assert(score.track==(score.BOSS if d<10 else score.FLOORS[9]))
+	for mode in score.ROOMS.keys()+score.SHRINES.keys():
+		score.enter_room(3,mode,false)
+		assert(score.track==score.special_rooms()[mode])
 		assert(score.players[0].bus=="Music" and score.players[0].pitch_scale==1.0)
+	score.enter_room(3,"Challenge Room",false,true)
+	assert(score.track==score.CHALLENGE)
+	var first_wave = score.players[0]
+	score.enter_room(3,"Challenge Room",false,true)
+	assert(score.players[0]==first_wave)
+	score.enter_room(3,"Challenge Room",false)
+	assert(score.track==score.ROOMS["Challenge Room"])
+	score.enter_room(3,"",false,false,true)
+	assert(score.track==score.PUZZLE)
 	score.enter_room(1,"",false)
 	score.enter_room(5,"",false)
 	assert(score.players[0].bus=="Music" and score.players[0].pitch_scale==1.0)
 	assert(score.floor_position==0.0)
+	score.change_track(score.MENU)
+	score.preview(score.BOSS)
+	score.players[0].stream_paused = true
+	score.preview(score.PUZZLE)
+	assert(score.track==score.PUZZLE and not score.players[0].stream_paused)
+	score.players[0].stream_paused = true
+	score.end_preview()
+	assert(score.track==score.MENU and not score.players[0].stream_paused)
+	print("PASS: 23 unique loops, floor mixes, boss, 11 special themes and jukebox")
 	if score.playback:
 		score.enter_room(1,"",false)
 		await create_timer(1.0).timeout
 		var point = score.players[0].get_playback_position()
 		assert(point>0.1 and not score.players[1].playing)
-		score.enter_room(1,"",true)
+		score.enter_room(1,"Shop",false)
 		assert(score.floor_position>=point)
+		var marker = score.floor_position
+		score.enter_room(1,"Challenge Room",false)
+		score.enter_room(1,"Challenge Room",false,true)
+		await create_timer(0.9).timeout
+		assert(score.floor_position==marker and not score.players[1].playing)
 		score.enter_room(1,"",false)
-		await create_timer(0.2).timeout
+		await create_timer(0.9).timeout
 		assert(score.players[0].get_playback_position()>=point)
-		print("PASS: 11 playback loops, crossfade and floor resume")
+		var original = score.players[0]
+		score.enter_room(1,"",true)
+		score.enter_room(1,"",false)
+		assert(score.players[0]==original)
+		await create_timer(0.9).timeout
+		assert(score.players[0].playing and not score.players[1].playing)
+		print("PASS: 23 playback loops, rapid crossfades and floor resume")
 	for cue in score.GAINS:
 		assert(score.samples[cue] is AudioStreamWAV)
 		assert(score.samples[cue].get_length()>0.1)
