@@ -12,8 +12,8 @@ dest_files=["res://.godot/imported/infernal_contract.ogg-098324345b2ca52b8e98efd
 
 [params]
 
-loop=false
-loop_offset=0
+loop=true
+loop_offset=5.0
 bpm=0
 beat_count=0
 bar_beats=4

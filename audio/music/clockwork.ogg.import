@@ -12,8 +12,8 @@ dest_files=["res://.godot/imported/clockwork.ogg-147e3c518993b275dd935b639e9def2
 
 [params]
 
-loop=false
-loop_offset=0
+loop=true
+loop_offset=3.5
 bpm=0
 beat_count=0
 bar_beats=4

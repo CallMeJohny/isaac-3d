@@ -32,6 +32,12 @@ func run():
 	assert(room.tab==1 and score.track==score.SHRINES["Devil Room"])
 	press(room,KEY_RIGHT)
 	assert(room.tab==0 and room.current==0)
+	click(room,286,530)
+	var floor_point = room.elapsed
+	assert(floor_point>0)
+	for key in [KEY_I,KEY_L]:
+		press(room,key)
+		assert(room.elapsed==floor_point)
 	click(room,980,90)
 	assert(room.tab==1)
 	click(room,734,150)
@@ -43,8 +49,20 @@ func run():
 		room.choose(i)
 		assert(score.track==room.tracks[i] and room.duration>0)
 		assert(score.players[0].bus=="Music")
+		if i>=room.split:
+			press(room,KEY_L)
+			assert(room.elapsed>0 and is_equal_approx(room.elapsed,score.players[0].stream.loop_offset))
+			press(room,KEY_I)
+			assert(is_zero_approx(room.elapsed) and room.current==i)
 	if score.playback:
 		await create_timer(.8).timeout
+		press(room,KEY_L)
+		await create_timer(.2).timeout
+		var player = score.players[0]
+		assert(absf(player.get_playback_position()-player.stream.loop_offset)<1)
+		press(room,KEY_I)
+		await create_timer(.2).timeout
+		assert(player.playing and player.get_playback_position()<1)
 		press(room,KEY_SPACE)
 		assert(score.players[0].stream_paused)
 		click(room,286,530)
@@ -61,5 +79,5 @@ func run():
 		assert(score.players[0].playing and not score.players[1].playing)
 		score.players[0].stop()
 		await create_timer(.3).timeout
-	print("PASS: soundtrack browser, 23 previews, track navigation and menu restoration")
+	print("PASS: soundtrack browser, 23 previews, intro and loop shortcuts, track navigation and menu restoration")
 	quit()

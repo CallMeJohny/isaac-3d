@@ -66,43 +66,45 @@ Open **Settings** from the main menu or pause screen to set Master, Music and SF
 
 ### Soundtrack
 
-![Soundtrack player with The Sky Opens selected](docs/screenshots/soundtrack.jpg)
+![Soundtrack player with the Angel Room intro selected](docs/screenshots/soundtrack.jpg)
 
-Open **Soundtrack** beside Developer lab on the main menu to listen without starting a run. Use **1 / 2** for the two lists, **Left / Right** to skip, **Space** to pause and **Esc** to return. Click the timeline to seek.
+Open **Soundtrack** beside Developer lab on the main menu to listen without starting a run. Use **1 / 2** for the two lists, **Left / Right** to skip, **Space** to pause and **Esc** to return. Click the timeline to seek. On **Rooms and bosses**, press **I** to replay the entrance or **L** to jump to the looping section. The pale tick on the timeline marks where the intro ends.
 
-The new score runs **18 minutes and 55 seconds** before looping. Paper Lanterns opens with a piano phrase over low octaves. Listen for its return in the strings of Ward at Dawn and above the timpani in The Sky Opens. The guardian's three phases change the speed and filtering of the final track.
+The 22 in-game tracks run **19 minutes and 45 seconds** on their first pass. The quiet piano of Paper Lanterns comes back in the ward, this time over a heartbeat. Grayhold marches in seven, the Ossuary turns in a crooked waltz and Cinderfall brings in distorted guitar and live drum samples. The guardian's three phases change the speed and filtering of The Sky Opens.
 
-| Location | Music | Length |
-| --- | --- | ---: |
-| Hollow House | [Paper Lanterns](audio/music/paper_lanterns.ogg) | 1:04 |
-| Grayhold | [Iron Parade](audio/music/iron_parade.ogg) | 1:06 |
-| The Ossuary | [Marrow Dance](audio/music/marrow_dance.ogg) | 1:04 |
-| Saltworks | [Salt and Static](audio/music/salt_and_static.ogg) | 0:56 |
-| Drowned Belfry | [Below the Tide](audio/music/below_the_tide.ogg) | 1:04 |
-| Cinderfall | [Firewalk](audio/music/firewalk.ogg) | 0:56 |
-| The Living Core | [Pulse Engine](audio/music/pulse_engine.ogg) | 1:01 |
-| The Cortex | [Sleeping Synapses](audio/music/sleeping_synapses.ogg) | 1:12 |
-| The Sleeping Ward | [Ward at Dawn](audio/music/ward_at_dawn.ogg) | 1:15 |
-| The Open Sky | [The Sky Opens](audio/music/the_sky_opens.ogg) | 1:26 |
-| Shop | [Copper Waltz](audio/music/copper_waltz.ogg) | 0:34 |
-| Library | [Ink and Dust](audio/music/ink_and_dust.ogg) | 0:37 |
-| Gold Room | [Sun Key](audio/music/sun_key.ogg) | 0:32 |
-| My Reflection on IX | [Amethyst](audio/music/amethyst.ogg) | 0:31 |
-| Secret Room | [Loose Stone](audio/music/loose_stone.ogg) | 0:44 |
-| Sacrifice | [Red Votive](audio/music/red_votive.ogg) | 0:41 |
-| Puzzles | [Clockwork](audio/music/clockwork.ogg) | 0:38 |
-| Challenge Room · before claiming a prize | [The Wager](audio/music/the_wager.ogg) | 0:34 |
-| Challenge Room · waves | [Last Stake](audio/music/last_stake.ogg) | 0:47 |
-| Angel Room | [Featherlight](audio/music/featherlight.ogg) | 0:40 |
-| Devil Room | [Infernal Contract](audio/music/infernal_contract.ogg) | 0:37 |
-| Guardians on I–VIII | [Crown of Teeth](audio/music/crown_of_teeth.ogg) | 0:56 |
-| Menu and results | [Before the Wound](audio/music/before_the_wound.ogg) | 1:04 |
+Special rooms and bosses have **12 musical introductions**. Angel Room opens with rising harp, bells and a choir. Devil Room answers with four falling blows from the low brass and drums. Each intro plays once on entry. Only the music after it loops. Resuming a checkpoint starts at the loop.
+
+| Location | Music | Length | Intro |
+| --- | --- | ---: | ---: |
+| Hollow House | [Paper Lanterns](audio/music/paper_lanterns.ogg) | 1:05 | — |
+| Grayhold | [Iron Parade](audio/music/iron_parade.ogg) | 1:05 | — |
+| The Ossuary | [Marrow Dance](audio/music/marrow_dance.ogg) | 1:00 | — |
+| Saltworks | [Salt and Static](audio/music/salt_and_static.ogg) | 1:03 | — |
+| Drowned Belfry | [Below the Tide](audio/music/below_the_tide.ogg) | 1:06 | — |
+| Cinderfall | [Firewalk](audio/music/firewalk.ogg) | 1:01 | — |
+| The Living Core | [Pulse Engine](audio/music/pulse_engine.ogg) | 1:06 | — |
+| The Cortex | [Sleeping Synapses](audio/music/sleeping_synapses.ogg) | 1:09 | — |
+| The Sleeping Ward | [Ward at Dawn](audio/music/ward_at_dawn.ogg) | 1:12 | — |
+| The Open Sky | [The Sky Opens](audio/music/the_sky_opens.ogg) | 1:23 | — |
+| Shop | [Copper Waltz](audio/music/copper_waltz.ogg) | 0:35 | 3.25 s |
+| Library | [Ink and Dust](audio/music/ink_and_dust.ogg) | 0:36 | 4 s |
+| Gold Room | [Sun Key](audio/music/sun_key.ogg) | 0:34 | 3.75 s |
+| My Reflection on IX | [Amethyst](audio/music/amethyst.ogg) | 0:50 | 4.5 s |
+| Secret Room | [Loose Stone](audio/music/loose_stone.ogg) | 0:40 | 4.75 s |
+| Sacrifice | [Red Votive](audio/music/red_votive.ogg) | 0:38 | 4.25 s |
+| Puzzles | [Clockwork](audio/music/clockwork.ogg) | 0:38 | 3.5 s |
+| Challenge Room · before claiming a prize | [The Wager](audio/music/the_wager.ogg) | 0:39 | 3.5 s |
+| Challenge Room · waves | [Last Stake](audio/music/last_stake.ogg) | 0:50 | 3 s |
+| Angel Room | [Featherlight](audio/music/featherlight.ogg) | 0:50 | 5.5 s |
+| Devil Room | [Infernal Contract](audio/music/infernal_contract.ogg) | 0:44 | 5 s |
+| Guardians on I–VIII | [Crown of Teeth](audio/music/crown_of_teeth.ogg) | 0:59 | 4 s |
+| Menu and results | [Before the Wound](audio/music/before_the_wound.ogg) | 1:04 | — |
 
 The Wager follows you into the Challenge Room. Taking a prize brings in Last Stake, which plays across all waves. The calmer theme returns after the last kill. Special rooms crossfade back to the floor music at the point where you left it.
 
-The 22 new arrangements use sampled piano, solo and ensemble strings, low brass, choir and percussion. The arrangements were rendered with the Windows General MIDI sound bank. The main menu retains its original recording.
+The arrangements combine sampled instruments from the Windows General MIDI sound bank with guitar and percussion from Marrowwake's earlier recordings. The main menu retains its original recording.
 
-An ascending chime announces an Angel Room. A descending impact announces a Devil Room. Each cue plays once on the SFX bus when the door appears. Entering the room changes the music. Leaving resumes the floor track.
+An ascending chime announces an Angel Room. A descending impact announces a Devil Room. Each cue plays once on the SFX bus when the door appears. The entrance music plays on the Music bus and follows the Music slider and F8.
 
 The original arrangements use guitar hits from [MusicRadar SampleRadar](https://www.musicradar.com/news/guitars/sampleradar-400-free-heavy-metal-guitar-samples-228007) and acoustic drums from [Virtuosity Drums by Versilian Studios and Karoryfer Samples](https://github.com/backmeupplz/drumkit-kits#readme). Only the mixed music is included.
 
@@ -351,7 +353,7 @@ Press **F9** at the main menu. Choose **The Open Sky → Full floor** for flight
 
 ## Development
 
-- Use `godot --script test_audio.gd` to play all 23 loops, check crossfades and confirm floor position after a detour. Run `godot --script test_jukebox.gd` to check both soundtrack lists, pause, seeking and restoration of the menu music.
+- Use `godot --script test_audio.gd` to check all 23 loops, room intros, crossfades and floor position after a detour. Run `godot --script test_jukebox.gd` to check both soundtrack lists, pause, seeking and restoration of the menu music.
 
 - Use `godot --headless --script test_formations.gd` to check floor branches, spawns and routes from all four doors. The pursuit test checks enemy pathfinding.
 - Run `godot --headless --script test_treasury.gd` to check key use, free re-entry, pickups and older Gold Room saves across all nine exploration floors.

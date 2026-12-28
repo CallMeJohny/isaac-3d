@@ -12,8 +12,8 @@ dest_files=["res://.godot/imported/crown_of_teeth.ogg-a3bf22c461997480c5e6af1b20
 
 [params]
 
-loop=false
-loop_offset=0
+loop=true
+loop_offset=4.0
 bpm=0
 beat_count=0
 bar_beats=4

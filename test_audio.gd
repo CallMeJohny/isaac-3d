@@ -3,6 +3,12 @@ extends SceneTree
 func _initialize():
 	run.call_deferred()
 
+func check_position(player:AudioStreamPlayer, start:float, delay:=0.18):
+	await create_timer(delay).timeout
+	var position := player.get_playback_position()
+	assert(player.playing and position>=start-0.05 and position<start+1.0,
+		"%s expected playback near %.2f, got %.2f" % [player.stream.resource_path,start,position])
+
 func run():
 	change_scene_to_file("res://fps.tscn")
 	await scene_changed
@@ -24,11 +30,14 @@ func run():
 		assert(score.track==title and song and song.loop and not seen.has(song.resource_path))
 		assert(song.resource_path=="res://audio/music/%s.ogg"%title)
 		assert(song.get_length()>=(35.0 if title in score.FLOORS else 18.0))
+		if title==score.MENU or title in score.FLOORS:
+			assert(is_zero_approx(song.loop_offset))
+		else:
+			assert(song.loop_offset>=2.0 and song.loop_offset<=7.0)
 		seen[song.resource_path] = true
 		if score.playback:
 			score.players[0].seek(song.get_length()-0.12)
-			await create_timer(0.35).timeout
-			assert(score.players[0].playing and score.players[0].get_playback_position()<1)
+			await check_position(score.players[0],song.loop_offset,0.35)
 	assert(seen.size()==23)
 	for d in range(1,11):
 		score.enter_room(d,"",false)
@@ -45,6 +54,12 @@ func run():
 		score.enter_room(3,mode,false)
 		assert(score.track==score.special_rooms()[mode])
 		assert(score.players[0].bus=="Music" and score.players[0].pitch_scale==1.0)
+		if score.playback and mode in score.SHRINES:
+			await check_position(score.players[0],0.0)
+			score.change_track(score.MENU)
+			score.enter_room(3,mode,false,false,false,true)
+			assert(score.track==score.SHRINES[mode])
+			await check_position(score.players[0],score.players[0].stream.loop_offset)
 	score.enter_room(3,"Challenge Room",false,true)
 	assert(score.track==score.CHALLENGE)
 	var first_wave = score.players[0]
@@ -52,6 +67,8 @@ func run():
 	assert(score.players[0]==first_wave)
 	score.enter_room(3,"Challenge Room",false)
 	assert(score.track==score.ROOMS["Challenge Room"])
+	if score.playback:
+		await check_position(score.players[0],score.players[0].stream.loop_offset)
 	score.enter_room(3,"",false,false,true)
 	assert(score.track==score.PUZZLE)
 	score.enter_room(1,"",false)
@@ -88,7 +105,7 @@ func run():
 		assert(score.players[0]==original)
 		await create_timer(0.9).timeout
 		assert(score.players[0].playing and not score.players[1].playing)
-		print("PASS: 23 playback loops, rapid crossfades and floor resume")
+		print("PASS: 23 playback loops, 12 one-shot intros, shrine saves, wave clear, rapid crossfades and floor resume")
 	for cue in score.GAINS:
 		assert(score.samples[cue] is AudioStreamWAV)
 		assert(score.samples[cue].get_length()>0.1)

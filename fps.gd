@@ -467,7 +467,7 @@ func begin(index,data={}):
 			gun.attune(item)
 	wash.color = Color(0.65,0,0,0)
 	unpause()
-	chamber()
+	chamber(false,data.has("plan"))
 
 func unpause():
 	menu.visible = false
@@ -519,7 +519,7 @@ func update_doors(opened: bool, lobby := false):
 					icons[world(d)] += "_lock"
 	architecture.doors(exits,opened,icons)
 
-func chamber(lobby=false):
+func chamber(lobby=false,restoring:=false):
 	spoils = preload("spoils.gd").new()
 	features = preload("room_features.gd").new()
 	flight = null
@@ -643,7 +643,7 @@ func chamber(lobby=false):
 			spawn_loot(drop[0],drop[1],false)
 	spawn_wave(wave)
 	map_ui.discover(dungeon,here)
-	score.enter_room(depth,mode,room==6 and not cell.done,mode=="Challenge Room" and not cell.done,circuit)
+	score.enter_room(depth,mode,room==6 and not cell.done,mode=="Challenge Room" and not cell.done,circuit,restoring)
 	if cell.done:
 		open_gates(true)
 		refresh()

@@ -12,8 +12,8 @@ dest_files=["res://.godot/imported/ink_and_dust.ogg-1056c8cd4ead80db569d96b1e15a
 
 [params]
 
-loop=false
-loop_offset=0
+loop=true
+loop_offset=4.0
 bpm=0
 beat_count=0
 bar_beats=4

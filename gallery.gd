@@ -75,7 +75,7 @@ func readme(game):
 	game.testing = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://docs/screenshots"))
 	var player = game.menu.open_music()
-	player.choose(9)
+	player.choose(player.tracks.find(game.score.SHRINES["Angel Room"]))
 	await preview("soundtrack")
 	player.close()
 	if "--music-only" in OS.get_cmdline_user_args():

@@ -12,8 +12,8 @@ dest_files=["res://.godot/imported/amethyst.ogg-a08ceca9311f226a91a9cd921c33255d
 
 [params]
 
-loop=false
-loop_offset=0
+loop=true
+loop_offset=4.5
 bpm=0
 beat_count=0
 bar_beats=4

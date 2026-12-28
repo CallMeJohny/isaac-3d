@@ -12,8 +12,8 @@ dest_files=["res://.godot/imported/red_votive.ogg-724e777555b11a4802235cdf47238f
 
 [params]
 
-loop=false
-loop_offset=0
+loop=true
+loop_offset=4.25
 bpm=0
 beat_count=0
 bar_beats=4

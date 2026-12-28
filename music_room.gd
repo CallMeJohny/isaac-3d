@@ -20,6 +20,7 @@ var current := 0
 var pause_button:Button
 var elapsed := 0.0
 var duration := 0.0
+var loop_start := 0.0
 var seeking := false
 var pending_seek := false
 var spin := 0.0
@@ -56,6 +57,7 @@ func choose(i:int):
 	tab = int(current>=split)
 	score.preview(tracks[current])
 	duration = score.players[0].stream.get_length()
+	loop_start = score.players[0].stream.loop_offset
 	elapsed = 0.0
 	pause_button.text = "Pause"
 	seeking = false
@@ -78,7 +80,10 @@ func toggle():
 	pause_button.text = "Play" if player.stream_paused else "Pause"
 
 func _seek(x:float):
-	elapsed = clampf((x-SCRUB.position.x)/SCRUB.size.x,0,1)*maxf(0,duration-.05)
+	_seek_to(clampf((x-SCRUB.position.x)/SCRUB.size.x,0,1)*maxf(0,duration-.05))
+
+func _seek_to(seconds:float):
+	elapsed = seconds
 	pending_seek = score.players[0].stream_paused
 	if score.playback and not pending_seek:
 		score.players[0].seek(elapsed)
@@ -101,6 +106,13 @@ func _input(e):
 		KEY_LEFT: step(-1)
 		KEY_RIGHT: step(1)
 		KEY_SPACE: toggle()
+		KEY_I, KEY_L:
+			if loop_start<=0:
+				return
+			seeking = false
+			_seek_to(0.0 if e.keycode==KEY_I else loop_start)
+			if score.players[0].stream_paused:
+				toggle()
 		KEY_1: tab = 0
 		KEY_2: tab = 1
 		_: return
@@ -182,6 +194,11 @@ func _draw():
 	var head := Vector2(86+400*elapsed/maxf(duration,.01),532)
 	draw_line(Vector2(86,532),Vector2(486,532),LINE,4)
 	draw_line(Vector2(86,532),head,GOLD,3)
+	if loop_start>0:
+		var mark := Vector2(86+400*loop_start/duration,532)
+		draw_line(Vector2(86,532),mark,Color("d67d76"),4)
+		draw_line(mark-Vector2(0,7),mark+Vector2(0,7),IVORY,2)
+		_text("I    Replay intro        L    Skip to loop",142,549,288,14,IVORY,HORIZONTAL_ALIGNMENT_CENTER)
 	_gem(head,6,IVORY)
 	_text(_time(elapsed),86,548,80,13,GOLD)
 	_text(_time(duration),406,548,80,13,GOLD,HORIZONTAL_ALIGNMENT_RIGHT)

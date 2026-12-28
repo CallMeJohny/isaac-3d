@@ -12,8 +12,8 @@ dest_files=["res://.godot/imported/loose_stone.ogg-71d79f10057c1ca12786a279fd2ad
 
 [params]
 
-loop=false
-loop_offset=0
+loop=true
+loop_offset=4.75
 bpm=0
 beat_count=0
 bar_beats=4

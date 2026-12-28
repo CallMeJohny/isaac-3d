@@ -152,7 +152,7 @@ func special_rooms() -> Dictionary:
 func titles() -> Array:
 	return [MENU]+FLOORS+[BOSS]+special_rooms().values()
 
-func enter_room(depth:int, mode:String, fighting_boss:bool, challenge_active:=false, puzzle:=false):
+func enter_room(depth:int, mode:String, fighting_boss:bool, challenge_active:=false, puzzle:=false, restoring:=false):
 	if current_depth!=depth:
 		current_depth = depth
 		floor_position = 0.0
@@ -168,7 +168,9 @@ func enter_room(depth:int, mode:String, fighting_boss:bool, challenge_active:=fa
 			title = SHRINES[mode]
 		elif puzzle:
 			title = PUZZLE
-	change_track(title)
+	# A wave ending returns to the quiet bed, without replaying the entrance.
+	var cleared_waves := track==CHALLENGE and title==ROOMS["Challenge Room"]
+	change_track(title,restoring or cleared_waves)
 
 var cue:Tween
 
@@ -187,7 +189,7 @@ func flight_cue(stage:int):
 	cue.tween_property(player,"pitch_scale",[0.82,0.94,1.0,1.09,0.72][stage],1.7)
 
 
-func change_track(title:String):
+func change_track(title:String,skip_intro:=false):
 	if title==MENU:
 		current_depth = 0
 		floor_position = 0.0
@@ -201,7 +203,7 @@ func change_track(title:String):
 		return
 	elif current_depth>0 and players[0].playing and track==FLOORS[current_depth-1]:
 		floor_position = players[0].get_playback_position()
-	_switch(title,mix,floor_position if on_floor else 0.0)
+	_switch(title,mix,floor_position if on_floor else 0.0,false,skip_intro)
 
 # The jukebox plays the dry recording, without changing exploration bookmarks.
 func preview(title:String):
@@ -217,12 +219,16 @@ func end_preview():
 	preview_origin = ""
 	_switch(title,"Music",preview_position,true)
 
-func _switch(title:String,mix:String,offset:float,restart:=false):
+func _switch(title:String,mix:String,offset:float,restart:=false,skip_intro:=false):
 	var stream := load("res://audio/music/%s.ogg" % title) as AudioStreamOggVorbis
 	if not stream:
 		push_error("Missing track "+title)
 		return
+	# The intro and its loop share one stream and one clock, including in the jukebox.
 	stream.loop = true
+	if skip_intro:
+		offset = stream.loop_offset
+	var entrance := stream.loop_offset>0.0 and offset==0.0
 	if cue:
 		cue.kill()
 	if title==track and players[0].bus==mix and players[0].playing:
@@ -252,9 +258,10 @@ func _switch(title:String,mix:String,offset:float,restart:=false):
 		return
 	if not reuse:
 		next.play(offset)
-	elif restart:
+	elif restart or stream.loop_offset>0:
 		next.seek(offset)
+	# Bring the entrance up before its first attack. Keep longer fades for exploration.
 	fade = create_tween().set_parallel()
-	fade.tween_property(previous,"volume_linear",0.0,0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	fade.tween_property(next,"volume_linear",0.48,0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	fade.tween_property(previous,"volume_linear",0.0,0.23 if entrance else 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	fade.tween_property(next,"volume_linear",0.48,0.08 if entrance else 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	fade.chain().tween_callback(previous.stop)
