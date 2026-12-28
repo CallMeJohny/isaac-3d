@@ -2,12 +2,12 @@ extends Node
 
 const FLOORS = [
 	"where_the_bells_sank", "fall_of_embers", "the_weight_below", "hollow_tide",
-	"where_the_bells_sank", "fall_of_embers", "last_procession", "afterglass", "where_the_bells_sank"
+	"where_the_bells_sank", "fall_of_embers", "last_procession", "afterglass", "where_the_bells_sank", "a_sea_without_light"
 ]
 const MENU := "before_the_wound"
 const BOSS := "the_gnawing_crown"
 const SHRINES := {"Angel Room":"the_mercy_of_glass", "Devil Room":"debts_in_iron"}
-const EARLY_MIXES = {1:"Hollow House", 2:"Grayhold"}
+const EARLY_MIXES = {1:"Hollow House", 2:"Grayhold", 10:"Open Sky"}
 var players: Array[AudioStreamPlayer] = []
 var track := ""
 var fade: Tween
@@ -67,7 +67,16 @@ func configure_rooms():
 		var i = AudioServer.bus_count-1
 		AudioServer.set_bus_name(i,bus)
 		AudioServer.set_bus_send(i,"Music")
-		if depth==1:
+		if depth==10:
+			var space := AudioEffectReverb.new()
+			space.room_size = 0.94
+			space.wet = 0.17
+			space.dry = 0.92
+			AudioServer.add_bus_effect(i,space)
+			var air := AudioEffectLowPassFilter.new()
+			air.cutoff_hz = 1300
+			AudioServer.add_bus_effect(i,air)
+		elif depth==1:
 			var veil := AudioEffectLowPassFilter.new()
 			veil.cutoff_hz = 3950
 			veil.resonance = 0.26
@@ -127,7 +136,24 @@ func enter_room(depth:int, mode:String, fighting_boss:bool):
 		current_depth = depth
 		floor_position = 0.0
 	var next_track: String = SHRINES.get(mode,FLOORS[depth-1])
-	change_track(BOSS if fighting_boss else next_track)
+	change_track(BOSS if fighting_boss and depth!=10 else next_track)
+
+var cue:Tween
+
+func flight_cue(stage:int):
+	if cue:
+		cue.kill()
+	var bus := AudioServer.get_bus_index("Open Sky")
+	var air := AudioServer.get_bus_effect(bus,1) as AudioEffectLowPassFilter
+	var player := players[0]
+	if stage==0:
+		air.cutoff_hz = 1100
+		player.pitch_scale = 0.82
+		return
+	cue = create_tween().set_parallel()
+	cue.tween_property(air,"cutoff_hz",[1100,8200,12500,19000,1400][stage],1.3)
+	cue.tween_property(player,"pitch_scale",[0.82,0.94,1.0,1.09,0.72][stage],1.7)
+
 
 func change_track(title:String):
 	var mix := "Music"
@@ -135,6 +161,8 @@ func change_track(title:String):
 		mix = EARLY_MIXES[current_depth]
 	if title==track and players[0].bus==mix:
 		return
+	if cue:
+		cue.kill()
 	var previous := players[0]
 	var next := players[1]
 	if track!=title and current_depth>0 and previous.playing and track==FLOORS[current_depth-1]:

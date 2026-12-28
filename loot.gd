@@ -1,6 +1,7 @@
 extends RefCounted
 
 const M = preload("models.gd")
+const Hearts = preload("heart_art.gd")
 const GOLD := "ffbf47"
 const IRON := "624334"
 
@@ -15,13 +16,14 @@ static func build(parent:Node3D,kind:String) -> Node3D:
 		M.part(shell,"ffa345",0.12,0.61,0,0.077,0.077,0.077,1.5)
 	elif kind == "Key":
 		_key(root)
-	elif kind in ["Coin","Heart"]:
+	elif kind=="Coin" or kind in Hearts.PALETTE:
 		var drop := Pickup.new()
 		root.add_child(drop)
 		drop.position.y = 1.18
-		drop.heart = kind=="Heart"
+		drop.heart = kind in Hearts.PALETTE
 		if drop.heart:
-			_heart(drop)
+			Hearts.build(drop,kind)
+			_glint(drop,Vector3(-0.19,0.17,0.175),Hearts.PALETTE[kind][2],0.67)
 		else:
 			coin(drop)
 			_glint(drop,Vector3(0.13,0.18,0.057),"fff3ae",0.48)
@@ -90,10 +92,14 @@ class Pickup extends Node3D:
 		else:
 			position.y = 0.578+0.067*sin(3.1*(age-0.97))
 		if heart:
+			if age>0.97:
+				var beat := fposmod(age-0.97,1.52)-0.25
+				scale = Vector3.ONE*(1.0+0.064*exp(-155.0*beat*beat)+0.038*exp(-172.0*pow(beat-0.22,2)))
 			var cam := get_viewport().get_camera_3d()
 			if cam:
 				var offset := cam.global_position-global_position
-				rotation.y = atan2(offset.x,offset.z)+0.28*sin(age*2.7)
+				rotation.y = atan2(offset.x,offset.z)+0.24*sin(age*2.7)
+				rotation.x = -clampf(atan2(offset.y,Vector2(offset.x,offset.z).length()),0.0,0.73)
 		else:
 			rotation.y = age*1.85
 
@@ -111,37 +117,3 @@ static func coin(parent:Node3D) -> void:
 		M.box(parent,"8f4506",0,0,side*0.055,0.061,0.229,0.009)
 		M.box(parent,"ffec9a",0.018,0,side*0.062,0.039,0.194,0.009,0.86)
 		M.part(parent,"ffef99",-0.143,0.187,side*0.045,0.078,0.019,0.006,0.94).rotation.z = 0.63
-
-static func _heart(drop:Node3D) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Sweep a valentine outline around two rounded faces.
-	const N := 48
-	for i in 17:
-		var latitude := PI*(i/16.0-0.5)
-		for j in N:
-			var a := TAU*j/N
-			var x := 16.0*pow(sin(a),3)
-			var y := 13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a)+2.5
-			st.set_color(Color("a20226").lerp(Color("ff3650"),smoothstep(-12,10,y)))
-			st.add_vertex(Vector3(x*0.021*cos(latitude),y*0.021*cos(latitude),0.17*sin(latitude)))
-			if i:
-				var u := (i-1)*N+j
-				var w := (i-1)*N+(j+1)%N
-				for idx in [u,w,w+N,u,w+N,u+N]:
-					st.add_index(idx)
-	st.generate_normals()
-	var ruby := MeshInstance3D.new()
-	ruby.mesh = st.commit()
-	drop.add_child(ruby)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.17
-	mat.emission_enabled = true
-	mat.emission = Color("ef002d")
-	mat.emission_energy_multiplier = 0.51
-	mat.rim_enabled = true
-	mat.rim = 0.9
-	ruby.material_override = mat
-	M.part(drop,"ffdfd3",-0.18,0.19,0.113,0.031,0.061,0.019,1.3).rotation.z = -0.61
-	_glint(drop,Vector3(-0.21,0.17,0.14),"fff1e0",0.67)

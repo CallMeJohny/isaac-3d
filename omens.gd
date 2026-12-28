@@ -58,12 +58,12 @@ func floor_start(game, data:Dictionary):
 	var chosen := ""
 	if game.depth==2 or (game.depth>2 and roll<40):
 		chosen = CURSES[(seed_value/100)%2]
-	curse = data.get("curse",chosen)
+	curse = "" if game.depth==10 else data.get("curse",chosen)
 	warning = 4.0
 	pocket = data.get("pocket",pocket)
 	if not CARDS.has(pocket) and not RUNES.has(pocket):
 		pocket = ""
-	if data.has("plan"):
+	if data.has("plan") or game.depth==10:
 		return
 	var pool := CARDS.keys()+RUNES.keys()
 	var rng := RandomNumberGenerator.new()
@@ -98,6 +98,9 @@ func tick(game,dt:float):
 			teleport(game)
 
 func teleport(game) -> bool:
+	if game.flight:
+		game.flight.blink(game)
+		return true
 	var start:Vector3 = game.cam.position*Vector3(1,0,1)
 	for i in 16:
 		var p := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/16)*minf(6.5,minf(game.bounds.x,game.bounds.z)-2.5)
@@ -249,6 +252,11 @@ func use(game):
 			else:
 				for i in 8:
 					var dir := Vector3.FORWARD.rotated(Vector3.UP,game.cam.rotation.y+i*TAU/8)
+					if game.flight:
+						# Start the eight shards in a cone around the eye, even directly overhead.
+						var axis: Vector3 = game.cam.position.direction_to(game.flight.core)
+						var normal := axis.cross(Vector3.RIGHT if absf(axis.y)>.95 else Vector3.UP).normalized()
+						dir = axis.rotated(normal,.62).rotated(axis,i*TAU/8)
 					game.launch(game.cam.position,dir*22,0.65,{"child":true,"seek":true})
 		"Pestilence":
 			if game.foes.is_empty():
@@ -268,7 +276,7 @@ func use(game):
 			else:
 				game.reflect = 4
 		"Passage":
-			if game.foes.is_empty() or game.altitude>0 or game.lift>0:
+			if game.foes.is_empty() or (not game.flight and (game.altitude>0 or game.lift>0)):
 				blocked = "Stand on the ground during combat"
 			elif not teleport(game):
 				blocked = "No safe landing"

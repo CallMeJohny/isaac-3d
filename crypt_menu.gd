@@ -127,7 +127,7 @@ func home():
 	game.cam.fov = 58
 	portrait(chosen)
 	text_at("MARROWWAKE",75,179,76)
-	text_at("Nine depths. One pulse. Find your way back.",82,292,19,GOLD)
+	text_at("Ten depths. One pulse. Find your way back.",82,292,19,GOLD)
 	button("New run",80,360,360,select.bind(0),true)
 	var saved = game.read_save()
 	var caption = "Continue"
@@ -314,7 +314,7 @@ func lab_pick(on,key,boxes):
 		lab_items.erase(key)
 
 func lab_options():
-	return [""]+preload("switchboard.gd").TITLES+game.Plan.LAB_ROOMS+game.ledger.beasts+game.Plan.Formations.TITLES
+	return ["","Heart Gallery"]+preload("switchboard.gd").TITLES+game.Plan.LAB_ROOMS+game.ledger.beasts+game.Plan.Formations.TITLES
 
 func run_lab():
 	var tests = lab_options()

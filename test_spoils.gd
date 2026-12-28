@@ -32,7 +32,7 @@ func plans():
 		var plan = Plan.generate(g.GIFTS_FPS.keys(),i%9+1)
 		for mode in totals:
 			var rooms = plan.keys().filter(func(p):return plan[p].mode==mode)
-			assert(rooms.size()<=1)
+			assert(rooms.size()==1 if mode=="Challenge Room" else rooms.size()<=1)
 			if rooms.is_empty():
 				continue
 			totals[mode] += 1

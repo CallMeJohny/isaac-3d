@@ -2,13 +2,6 @@ extends RefCounted
 
 const Formations = preload("formations.gd")
 const DIRS = [Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
-const ANGEL_CHANCE := 0.35
-const DEVIL_CHANCE := 0.35
-
-# Opposing charms cancel. The favoured shrine draws from the empty outcome.
-static func chances(items:Array) -> Vector2:
-	var favour = int("Halo Shard" in items)-int("Black Seal" in items)
-	return Vector2(ANGEL_CHANCE+0.25*maxi(0,favour),DEVIL_CHANCE+0.25*maxi(0,-favour))
 const FEATHER := "Seraph Feather"
 const ANGELS := [FEATHER,"Glass Choir","Mercy Star","Vesper","Dawn Lance","Grace Thread","Ward Bell"]
 const DEALS = {"Ashen Horn":2,"Soul Tithe":1,"Black Crown":1,"Debt Chain":1,"Hellmouth":2}
@@ -64,23 +57,23 @@ static func connected(plan: Dictionary, a: Vector2i, b: Vector2i) -> bool:
 		return plan[b].type==6
 	return plan[b].mode not in SHRINES or plan[a].type==6
 
-static func reveal_shrine(plan: Dictionary, boss: Vector2i, roll: float, items:Array=[]) -> String:
+static func reveal_shrine(plan: Dictionary, boss: Vector2i, roll: float, odds: Vector2, items:Array=[]) -> String:
 	if plan[boss].has("angel_roll"):
 		return ""
 	plan[boss].angel_roll = roll
-	var odds = chances(items)
 	if roll>=odds.x+odds.y:
 		return ""
 	for d in DIRS:
 		if not plan.has(boss+d):
-			var gifts = ANGELS.filter(func(k):return k not in items)
-			if gifts.is_empty():
-				gifts = [FEATHER]
-			plan[boss+d] = {type=1,shape=Vector3.ONE,variant=0,mode="Angel Room",done=false,drops=[],gift=gifts[clampi(int(roll*gifts.size()/odds.x),0,gifts.size()-1)],altar=Vector3.ZERO}
-			if roll>=odds.x:
-				var cell = plan[boss+d]
+			var cell = {type=1,shape=Vector3.ONE,variant=0,mode="Angel Room",done=false,drops=[],gift="",altar=Vector3.ZERO}
+			plan[boss+d] = cell
+			if roll<odds.x:
+				var gifts = ANGELS.filter(func(k):return k not in items)
+				if gifts.is_empty():
+					gifts = [FEATHER]
+				cell.gift = gifts[clampi(int(roll*gifts.size()/odds.x),0,gifts.size()-1)]
+			else:
 				cell.mode = "Devil Room"
-				cell.gift = ""
 				var pool = DEALS.keys().filter(func(k):return k not in items or k in ["Ashen Horn","Soul Tithe"])
 				var offset = int((roll-odds.x)*pool.size()/odds.y)%pool.size()
 				cell.stock = []
@@ -162,7 +155,7 @@ static func floor_points() -> Array:
 const BOOKS = ["Book of Cinders","Tide Codex","Mercy Psalm","Hunter Folio"]
 const BONUS = ["Library","Challenge Room"]
 const LAB_ROOMS = ["Shop","Library","Challenge Room","Sacrifice","Secret Room","Locked Vault"]
-const CHANCES = {"Library":30,"Challenge Room":50}
+const CHANCES = {"Library":30,"Challenge Room":100}
 
 static func side_branches(plan):
 	var spaces = []
@@ -202,6 +195,8 @@ static func annex(plan,mode,seed_id,pool):
 	return true
 
 static func generate(pool:Array,depth:=1):
+	if depth==10:
+		return {Vector2i.ZERO:{type=6,mode="",variant=0,done=false,shape=Vector3.ONE,gift="",drops=[]}}
 	# A secret and two independent optional rooms must fit without turning
 	# a reward room into a through route. Roll the odds only after laying out space.
 	while true:
@@ -216,6 +211,9 @@ static func generate(pool:Array,depth:=1):
 		for mode in BONUS:
 			if rng.randi_range(0,99)<CHANCES[mode]:
 				annex(plan,mode,rng.randi(),remaining if not remaining.is_empty() else pool)
+		for c in plan.values():
+			if c.mode=="Challenge Room":
+				c.guardians = depth%2==0
 		return plan
 
 static func build_floor(pool:Array,depth:int):
@@ -320,7 +318,13 @@ static func expose(plan,origin,owned):
 		plan[origin+d].chests = [{pos=Vector3(0,0,-3),kind="Golden" if variant%9==0 else "Wooden"}]
 	return true
 
-static func route(plan,start,keys:=0):
+# Only the entrance checks health. A victorious player can always return.
+static func challenge_locked(cell:Dictionary,hp:int,cap:int) -> bool:
+	if cell.mode!="Challenge Room" or cell.get("stage",0)!=0:
+		return false
+	return hp>1 if cell.get("guardians",false) else hp<cap
+
+static func route(plan,start,keys:=0,hp:=1,cap:=1):
 	var queue = [start]
 	var first = {start:Vector2i.ZERO}
 	var target = Vector2i.ZERO
@@ -332,7 +336,7 @@ static func route(plan,start,keys:=0):
 			target = first[p]
 			continue
 		for d in DIRS:
-			if connected(plan,p,p+d) and not first.has(p+d) and (keys>0 or not needs_key(plan[p+d])):
+			if connected(plan,p,p+d) and not first.has(p+d) and (keys>0 or not needs_key(plan[p+d])) and not challenge_locked(plan[p+d],hp,cap):
 				queue.append(p+d)
 				first[p+d] = d if p==start else first[p]
 	return target

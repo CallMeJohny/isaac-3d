@@ -11,7 +11,7 @@ func run():
 	score.config_path = "res://.godot/audio-test.cfg"
 	assert(score.track==score.MENU)
 	assert(score.FLOORS.size()==game.DEPTHS.size())
-	var tracks = [score.MENU,score.BOSS,"a_sea_without_light"]+score.SHRINES.values()
+	var tracks = [score.MENU,score.BOSS]+score.SHRINES.values()
 	for floor_theme in score.FLOORS:
 		if floor_theme not in tracks:
 			tracks.append(floor_theme)

@@ -2,11 +2,13 @@
 
 ![Marrowwake main menu with the Penitent](title.png)
 
-**A first-person roguelite for Godot 4.8** · 9 depths · 9 playable vessels · 102 relics · 18 pocket items · 6 puzzle types
+**A first-person roguelite for Godot 4.8** · 10 depths · 9 playable vessels · 102 relics · 18 pocket items · 6 puzzle types
 
-Descend from the Hollow House into a living brain and a hospital caught in a dream. Experiment with relics, find secret chambers and learn to dodge your own attacks.
+Descend from the Hollow House into a living brain and a hospital caught in a dream. Experiment with relics, find secret chambers and learn to dodge your own attacks. Survive the duel in the ward to take flight above the clouds.
 
 **[The descent](#the-descent) · [Vessels and unlocks](#records-and-vessels) · [Puzzles](#exploring) · [Developer lab](#developer-lab)**
+
+![The Last Custodian rises over a city suspended under an eclipse](docs/screenshots/sky.jpg)
 
 ## Play
 
@@ -20,6 +22,21 @@ Use **F9** at the main menu to try any depth, creature, puzzle or relic combinat
 | --- | --- |
 | ![Fighting The Synapse in the Cortex](docs/screenshots/synapse.jpg) | ![Facing the Penitent in The Sleeping Ward](docs/screenshots/reflection.jpg) |
 | The Synapse marks your recent positions. Keep moving. | Your double mirrors your movement and returns fire. |
+
+## The Open Sky · Depth X
+
+![Banking away from a shockwave during the second phase](docs/screenshots/custodian.jpg)
+
+Aim for the glowing eye of **The Last Custodian**. The first volley leads your movement. Change direction after the feathers light up. Rings spread at the altitude you held when the warning appeared. Climb or dive to clear them. When the thin ray locks on, bank to either side.
+
+At 68% health the guardian drops below the floating wards and the eclipse turns violet. At 33% it climbs into the sunrise and attacks more frequently. Each change of phase restores one charge toward your active relic. A marker points back to the eye if you lose sight of it. The ending and victory record follow the final encounter.
+
+| Flight controls | Action |
+| --- | --- |
+| WASD and mouse | Fly, strafe and aim |
+| Space / Ctrl | Rise / dive |
+| Shift | Boost |
+| B | Launch a bomb toward the crosshair |
 
 ## What's new
 
@@ -38,9 +55,8 @@ A crystal floats above your mechanical glove. It changes colour with your vessel
 - **30 more relics** include four active books and five bomb upgrades. Combine Prism Shell, Spring Nail and Briar Hook to bank a shot twice and release two piercing shards on the first rebound.
 - **Nine tarot cards and nine runes** share one pocket. Try The Moon to reach a cracked wall with a bomb, or save Etching until you have two keys and two bombs.
 - **Room rewards** appear after victory. Marked enemies can carry a bonus pickup. Press **B** to plant a bomb and **E** to open a chest.
-
 - **Wayfinder, Conduit and Lucid** each have a new skill and an unlock objective. The vessel screen tracks your progress.
-- **Six new enemies** join the last two floors, from a shielded Glia to a Scanner that marks the ground before it strikes.
+- **Six new enemies** join the Cortex and the Sleeping Ward, from a shielded Glia to a Scanner that marks the ground before it strikes.
 - **The Scales and The Vigil** turn an open chamber into a balance puzzle or a timed test of movement.
 - **Seven angel gifts and five devil deals** change how you fire, defend yourself and recharge skills.
 
@@ -60,7 +76,8 @@ Open **Settings** from the main menu or pause screen to set Master, Music and SF
 | The Living Core | Last Procession |
 | The Cortex | Afterglass |
 | The Sleeping Ward | Where the Bells Sank (reprise) |
-| Guardians | The Gnawing Crown |
+| The Open Sky | A Sea Without Light (exclusive mix with phase-dependent tempo, filter and reverb) |
+| Guardians on I–IX | The Gnawing Crown |
 | Angel Room | The Mercy of Glass |
 | Devil Room | Debts in Iron |
 
@@ -70,9 +87,19 @@ The original arrangements use guitar hits from [MusicRadar SampleRadar](https://
 
 ## The descent
 
-Each run has nine depths, each with 14 base rooms including a guardian. The generator rolls independently for a Library (30%) and a Challenge Room (50%). A secret room and a shrine can expand the map further. Follow the skull to the boss. On the first eight floors, defeating the guardian opens a hatch in the center of the room. Step into the shaft to fall to the next floor. If you were already standing on the hatch, step off it first. The Last Pulse opens the way to The Cortex. Dodge the positions marked by The Synapse. The Sleeping Ward ends with a duel against a reflection of your chosen vessel. It mirrors movement and answers shots after a short delay.
+The first nine depths each have 14 base rooms, a guaranteed Challenge Room and a 30% chance of a Library. A secret room and a shrine can expand the map further. Follow the skull to the guardian. Clear the fight to open a hatch in the center. Step off the hatch first if you were standing on it. The Last Pulse opens the way to The Cortex. Dodge the positions marked by The Synapse. In The Sleeping Ward your double mirrors movement and returns fire after a short delay. The final hatch leads directly to the airborne arena on depth X.
 
-Each floor starts in a safe room with open doors. By default, defeating one of the first eight guardians gives a 35% chance of an Angel Room, a 35% chance of a Devil Room and a 30% chance of neither. The result persists on return. Leave the shrine through the skull door to reach the hatch.
+### Angel and Devil Rooms
+
+Guardians on **depths II–VIII** can reveal one shrine. Press **I** to see your current odds. You get one roll per floor. The table shows the total chance for a door, based on the last shrine that appeared.
+
+| Red HP lost to damage | Last floor | Two floors ago | Earlier or never |
+| --- | --- | --- | --- |
+| None | 33.75% | 67.5% | 100% |
+| Before the guardian only | 9% | 18% | 36% |
+| During the guardian fight | 0.25% | 0.5% | 1% |
+
+Only hits reaching red HP count. Temporary protection, the Seraph Feather and deliberate payments leave the odds intact. The first shrine is a Devil Room. Leave without entering it to make the next shrine an Angel Room. Otherwise each type has an equal share until you buy a devil deal, which rules out future Angel Rooms for this run. Leave through the skull door to reach the hatch.
 
 - Wings and halo mark the Angel Room. Press **E** by the floating relic. There are seven gifts. Dawn Lance adds a piercing shot every third volley. Grace Thread cuts a second off the skill cooldown on each kill. Ward Bell reflects incoming shots for one second after skill use. Glass Choir adds two crystal shots every fourth volley. Mercy Star clears hostile shots within five metres on landing. Vesper freezes hostile projectiles for one second after a kill. Seraph Feather blocks one hit. Its protection recharges on each new floor. A second feather refreshes protection and restores one missing heart.
 - A horned mask marks the Devil Room. Ashen Horn costs two heart containers and adds 30% of base damage. Soul Tithe costs one container and restores one heart per copy every eight kills. Black Crown fires a ring when hit. Debt Chain adds up to 45% of base damage for held coins. Both cost one container. Hellmouth adds five embers every fourth volley for two containers. Two different deals appear, and all purchases leave at least one container.
@@ -90,10 +117,9 @@ Player shots are cyan or blue. Enemy shots are red or pink. Wick fires single em
 | The Living Core | The Last Pulse |
 | The Cortex | The Synapse |
 | The Sleeping Ward | My Reflection |
+| The Open Sky | The Last Custodian |
 
 In the Cortex, look for Axon volleys, Coil charges and spinning Glia shields. In the ward, Drip sways between paired shots, Scanner sweeps a red line across the floor and Orderly flanks you at close range.
-
-
 
 | Input | Action |
 | --- | --- |
@@ -114,9 +140,9 @@ In the Cortex, look for Axon volleys, Coil charges and spinning Glia shields. In
 
 ## Curses and consumables
 
-The first depth is safe from curses. Grayhold always has one, and later depths each have a 40% chance. A warning under the minimap gives you four seconds before activation. Black Mist reduces visibility and Lantern helps you see through it. Dislocation attempts to move you to an open spot every 15 seconds of combat. It pauses during time freezes and skips unsafe destinations.
+The first depth is safe from curses. Grayhold always has one. Depths III–IX each have a 40% chance. The Open Sky has clear visibility and no curse. A warning under the minimap gives you four seconds before activation. Black Mist reduces visibility and Lantern helps you see through it. Dislocation attempts to move you to an open spot every 15 seconds of combat. It pauses during time freezes and skips unsafe destinations.
 
-Each newly generated floor has a consumable in the entrance and two more in rooms you can clear. Cards and runes share one pocket. Swapping leaves the previous item in the same spot. An unusable item stays in your pocket.
+Each exploration floor has a consumable in the entrance and two more in rooms you can clear. Cards and runes share one pocket. Swapping leaves the previous item in the same spot. An unusable item stays in your pocket.
 
 | Item | Effect |
 | --- | --- |
@@ -163,20 +189,44 @@ The game retains existing totals, achievements and discoveries in `user://marrow
 
 ## Exploring
 
-Both maps reveal visited rooms and their immediate neighbors. Gold outlines mark unexplored rooms, padlocks mark doors that need a key. Discovered rooms keep their proportions and door symbols. Each descent shows your next stop on a nine-depth route and starts a fresh map. A cyan arrow marks your position and facing. Green rooms are clear. Walk over coins, keys and hearts to collect them. A heart stays on the floor while you are at full health.
+Both maps reveal visited rooms and their immediate neighbors. Gold outlines mark unexplored rooms, padlocks mark doors that need a key. Discovered rooms keep their proportions and door symbols. Each descent shows your next stop on a ten-depth route and starts a fresh map. A cyan arrow marks your position and facing. Green rooms are clear. Walk over coins, keys and hearts to collect them. Pickups you cannot use stay on the floor.
 
 The floor branches from the entrance and can form a loop. The shop, treasury, locked vault, sacrifice room and optional rooms each sit at a dead end. The boss waits at the farthest dead end. Walking up to a locked shop or treasury spends one key on the first visit. The route to the boss is always accessible without spending keys.
 
 After clearing a room, look for a mint-green crack in the masonry. Plant a bomb near it with **B**, then retreat. Bombs also break rocks and damage nearby enemies and the player. The hidden chamber contains a key, coins, a rune and Fossil Moon. Some chambers also hold a chest. Every fifth volley orbits you before flying out. Subsequent secret rooms offer a heart in place of another moon.
+
+### Six kinds of heart
+
+![Red, double, soul, black, golden and eternal hearts](docs/screenshots/hearts.jpg)
+
+The table gives the distribution when an ordinary room reward or a new chest rolls a heart. A shop heart and the red mark on an enemy still give regular red healing. Try all six together in **F9 → Heart Gallery**.
+
+| Heart | Share | Effect |
+| --- | --- | --- |
+| Red | 55% | Restore 1 red HP |
+| Double | 15% | Restore 2 red HP |
+| Soul | 14% | Add 1 temporary HP |
+| Black | 7% | Add 1 temporary HP that bursts on breaking, hitting nearby foes or the airborne guardian |
+| Golden | 5% | Coat one occupied heart in gold. Losing it to a hit releases three coins. In flight they go directly into your purse. |
+| Eternal | 4% | Collect a second one or carry it into the next depth to gain a filled red container for this run |
+
+Up to six Soul and Black Hearts stack outside your red containers. The newest breaks first. The gold border and the winged seal do not add HP. Red healing respects the container limit. Paying for a cursed chest, an offering or a devil deal leaves temporary protection intact.
 
 ### Risk and reward
 
 | Challenge Room | Sacrifice |
 | --- | --- |
 | ![Cursed, silver and golden chests before the fight](docs/screenshots/challenge.jpg) | ![The offering seal](docs/screenshots/sacrifice.jpg) |
-| Look around freely. **E** on a relic or chest locks the doors and starts three waves. You can still open the other chests during combat. | Walk onto the seal to trade 1 HP. Step away to reset it. At 1 HP, press **E** to confirm a lethal offering. |
+| Look around freely. **E** on a relic or chest locks the doors and starts the fight. You can still open the other chests during combat. | Walk onto the seal to trade 1 HP. Step away to reset it. At 1 HP, press **E** to confirm a lethal offering. |
 
-Challenge Rooms have six battle layouts. The initial reward is a relic (35% while a relic is available), one chest (35%) or a group of chests (30%). You can walk away before claiming anything. An unaffordable chest leaves the doors open. The checkpoint remembers opened chests, trades, the current wave and defeated opponents.
+Each exploration floor has one Challenge Room with one of six battle layouts. The door checks your current red and temporary HP together. Once you finish a challenge you can return at any health.
+
+| Depths | Entry | Battle |
+| --- | --- | --- |
+| I, III, V, VII, IX | Total HP at least equal to red capacity | Three waves |
+| II, IV, VI, VIII | 1 total HP | Two successive guardians. A relic waits in the center, or a free silver chest if the pool is empty. |
+
+On odd floors the initial reward is a relic (35% while a relic is available), one chest (35%) or a group of chests (30%). You can walk away before claiming anything. An unaffordable chest leaves the doors open. The checkpoint remembers opened chests, trades, the current wave and defeated opponents.
 
 Each sacrifice can reveal a floating relic. The chance rises from 5% on the first two offerings to 10% on offerings three through five and 20% from the sixth onward. Other outcomes are a coin (35%), key (10%), bomb (10%), silver chest (15%), golden chest (5%) or nothing (the remaining chance).
 
@@ -204,13 +254,13 @@ Regular rooms pay out on clear. If you have no key on your first ordinary clear 
 
 The first Gold Room is open inside. Later floors cycle between zero, one and two seals. Cross the catwalk, time the alternating spikes or shoot through mineral cover to reach the seals. Completing the room bridges its pits and retracts the spikes. Your reward floats above a shallow brass tray.
 
-Each floor draws six distinct combat rooms from 18 designs. Corners, bridges, cover and enemy positions change together when the room rotates or mirrors. Ground enemies can flank around pits, teeth and cover and recalculate their route when a rock breaks. Shoot a boulder twice to break it. Jump over spikes and pits. Falling into a pit returns you to the entrance. Neighbouring pits share an opening. Shots from either side hit solid cover and can pass above it. A cannonball breaks a boulder in one hit.
+Each exploration floor draws six distinct combat rooms from 18 designs. Corners, bridges, cover and enemy positions change together when the room rotates or mirrors. Ground enemies can flank around pits, teeth and cover and recalculate their route when a rock breaks. Shoot a boulder twice to break it. Jump over spikes and pits. Falling into a pit returns you to the entrance. Neighbouring pits share an opening. Shots from either side hit solid cover and can pass above it. A cannonball breaks a boulder in one hit.
 
 | The Vigil | Crossfire |
 | --- | --- |
 | ![Jump the sweeping beam](docs/screenshots/vigil.jpg) | ![Paired targets across a trench](docs/screenshots/crossfire.jpg) |
 
-Each floor has a movement puzzle and a shooting puzzle. Green marks a completed step. Solving the room covers its pits and retracts the spikes. Untimed puzzles remember progress when you resume. Timed attempts restart on reload.
+Each exploration floor has a movement puzzle and a shooting puzzle. Green marks a completed step. Solving the room covers its pits and retracts the spikes. Untimed puzzles remember progress when you resume. Timed attempts restart on reload.
 
 | Room | Objective |
 | --- | --- |
@@ -248,8 +298,8 @@ Try **Ice Mine + Spore Charge + Iron Rain** for a blast that chills and poisons 
 | Wind Spur | Move 18% faster |
 | Ratchet | Fire 30% faster |
 | Red Oath | Gain 35% of base damage |
-| Halo Shard | Raise the Angel Room chance to 60% |
-| Black Seal | Raise the Devil Room chance to 60% |
+| Halo Shard | Shift 25 percentage points of a split shrine roll toward Angel |
+| Black Seal | Shift 25 percentage points of a split shrine roll toward Devil |
 | Ember Veil | Burn nearby enemies twice per second within 3.5 metres |
 | Pulse Pearl | Shots expand and contract, hitting harder when larger |
 | Siege Core | Fire explosive rounds with six times the damage and five times the reload time |
@@ -270,7 +320,7 @@ The middle stall carries an active relic while one remains available. You can ca
 | Mercy Psalm | Resist damage for 3.5 seconds | 3 |
 | Hunter Folio | Slow exposed enemies and launch a lance at each one | 2 |
 
-Mint grants two coins on activation. Aftershock adds a blast around you. Rose Quartz doubles healing from dropped hearts. Reservoir doubles the value of dropped coins.
+Mint grants two coins on activation. Aftershock adds a blast around you. Rose Quartz doubles healing from red and double hearts. Reservoir doubles the value of dropped coins.
 
 ## Save and resume
 
@@ -278,7 +328,7 @@ One local checkpoint records the map, depth, inventory and health. Entering a ro
 
 ## Developer lab
 
-Press **F9** at the main menu. Pick any depth and vessel, then choose a whole floor, a puzzle, a special room, a single enemy or any of the 18 named battle layouts. The shop, library, challenge, sacrifice, secret and vault presets include test currency, bombs and a key. Tick any combination of passive relics and one active relic. Use the pocket selector to start with a specific card or rune. Every test includes the vessel's starting relic. Hover for descriptions. Lab progress stays in memory. Use **Esc** to return to the lab or main menu.
+Press **F9** at the main menu. Choose **The Open Sky → Full floor** for flight, or **Heart Gallery** to try all six hearts in the Hollow House. The final guardian always uses the sky arena. Ground encounters selected on depth X use the ward. Pick a vessel, then choose a whole floor, a puzzle, a special room, a single enemy or any of the 18 named battle layouts. The shop, library, challenge, sacrifice, secret and vault presets include test currency, bombs and a key. Tick any combination of passive relics and one active relic. Use the pocket selector to start with a specific card or rune. Every test includes the vessel's starting relic. Hover for descriptions. Lab progress stays in memory. Use **Esc** to return to the lab or main menu.
 
 ## Development
 
@@ -289,7 +339,9 @@ Press **F9** at the main menu. Pick any depth and vessel, then choose a whole fl
 - Use `godot --resolution 1280x720 --disable-vsync --script test_duels.gd -- --challenge` for three live challenge fights at normal damage. Append `--scaled` for a 70% render scale.
 
 - Run `godot --headless --script test_dream.gd` to verify puzzle saves, character unlocks, guardians, enemies and deals.
-- Use `godot --script test_duels.gd -- --dream` for the last two boss fights with normal damage.
+- Use `godot --script test_duels.gd -- --dream` for the Cortex and ward fights with normal damage.
+- Use `godot --resolution 1280x720 --script test_duels.gd -- --sky` for a rendered fight against the final guardian using normal damage.
+- Run `test_challenge.gd`, `test_shrines.gd`, `test_vitality.gd` and `test_flight.gd` with `godot --headless --script` for entry rules, probability checks, heart interactions and the final encounter.
 
 Run from the project directory with Godot 4.8 on PATH.
 
@@ -304,7 +356,7 @@ Run from the project directory with Godot 4.8 on PATH.
 - `godot --headless --script test_ascent.gd` checks the boss, hatch, Angel Room, ward and descent.
 - `godot --headless --script test_entry.gd` checks entry clearance from all four directions on nine floors.
 - `godot --headless --script test_menu.gd` checks vessel selection, pause and checkpoints.
-- `godot --headless --script test_campaign.gd` simulates a seeded campaign in an imported project using a test save.
+- `godot --headless --script test_campaign.gd` checks routing across ten depths with damage protection and a test save.
 - `godot -- --demo` runs an autonomous live game without changing your save.
 - `godot --script gallery.gd` regenerates in-game screenshots. Append `-- --readme` for the title and README gallery.
 - `forest.tscn` is the earlier top-down prototype. Open that scene and press F6 to try it. The original exercise scene remains in `main.tscn`.

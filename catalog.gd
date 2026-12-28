@@ -50,7 +50,8 @@ const NOTES = {
 	"scanner":"Step off its red line or jump as the light flares.",
 	"orderly":"Zigzags into range for a close triple shot.",
 	"synapse":"Stores your recent positions. Move before the memories flare.",
-	"reflection":"Mirrors your movements and answers your shots after a short delay."
+	"reflection":"Mirrors your movements and answers your shots after a short delay.",
+	"custodian":"Fly above its shockwaves. Bank away when the eye fixes a beam on you."
 }
 
 static func title(key):

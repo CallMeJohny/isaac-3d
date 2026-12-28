@@ -95,13 +95,17 @@ func run():
 		g._physics_process(1.0/60)
 		book.load_records()
 		assert(book.available("Conduit") and book.available("Lucid")==(depth==9))
-		if depth==8:
-			assert(g.next_depth and g.state=="play")
-		else:
-			assert(g.state=="story" and book.record.wins==1)
-			g.story.skip()
-			assert(g.state=="end")
-	print("PASS: rite checkpoints, three permanent unlocks, two guardian attacks, depth 9 ending")
+		assert(g.next_depth and g.state=="play" and book.record.wins==0)
+	g.descend()
+	assert(g.depth==10 and g.flight and g.read_save().depth==10)
+	g.flight.skip(g)
+	g.foes[0].hp = 0
+	g._physics_process(1.0/60)
+	g.flight.skip(g)
+	assert(g.state=="story" and book.record.wins==1)
+	g.story.skip()
+	assert(g.state=="end")
+	print("PASS: rite checkpoints, three unlocks, two guardian attacks, flight and depth 10 ending")
 	g.testing = true
 	for k in g.Enc.DREAM:
 		g.start_lab(0,8 if k in ["axon","coil","glia"] else 9,k,[])
@@ -118,7 +122,7 @@ func run():
 	var deals = {}
 	for i in 20:
 		var plan = {Vector2i.ZERO:{type=6}}
-		assert(g.Plan.reveal_shrine(plan,Vector2i.ZERO,0.351+i*0.017)=="devil")
+		assert(g.Plan.reveal_shrine(plan,Vector2i.ZERO,(i+0.5)/20.0,Vector2(0,1))=="devil")
 		for offer in plan.values()[1].stock:
 			deals[offer.title] = offer.cost
 	assert(deals==g.Plan.DEALS)

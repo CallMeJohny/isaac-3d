@@ -87,12 +87,12 @@ func readme(game):
 		game.refresh()
 		await preview("vigil" if row[1]=="The Vigil" else row[1].to_lower())
 	for mode in ["Library","Shop","Sacrifice","Challenge Room"]:
-		game.start_lab(0,2,mode,[])
+		game.start_lab(0,3 if mode=="Challenge Room" else 2,mode,[])
 		game.omens.curse = ""
 		game.cam.position = Vector3(0,2.1,5.5)
 		game.cam.look_at(Vector3.UP*1.36)
 		if mode=="Shop":
-			game.cam.position = Vector3(0,3.25,5.38)
+			game.cam.position = Vector3(0,3.7,5.48)
 			game.cam.look_at(Vector3.UP*0.91)
 		if mode=="Challenge Room":
 			var cell = game.dungeon[game.here]
@@ -121,6 +121,28 @@ func readme(game):
 		game.ledger.toast_time = 0
 		game.refresh()
 		await preview(row[2])
+	game.start_lab(0,1,"Heart Gallery",[])
+	for kind in game.vitality.HEARTS.slice(2):
+		game.vitality.collect(game,kind)
+	game.cam.position = Vector3(0,1.52,5.5)
+	game.cam.look_at(Vector3(0,.64,1))
+	game.hint = ""
+	game.ledger.toast_time = 0
+	game.refresh()
+	await preview("hearts")
+	game.start_lab(0,10,"",["Fang","Split","Ratchet"])
+	game.ledger.toast_time = 0
+	game.flight.stage_time = -1.6
+	game.flight._intro(game)
+	await preview("sky")
+	game.flight.skip(game)
+	game.photo = false
+	game.foes[0].hp *= .61
+	for i in 135:
+		game._physics_process(1.0/60)
+	game.cam.look_at(game.flight.core+Vector3.UP*2.7)
+	game.refresh()
+	await preview("custodian")
 	for voice in game.score.players+game.score.voices:
 		voice.stop()
 	await create_timer(0.35).timeout

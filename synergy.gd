@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FLIGHT_SPEED := 3.35
+
 # A planted bomb can carry more than one payload. Its warning ring and damage
 # use the same radius, including the risk to the player.
 static func radius(g) -> float:
@@ -16,7 +18,8 @@ static func detonate(g,p):
 				shot.node.queue_free()
 				g.shots.erase(shot)
 	for e in g.foes:
-		if e.hp<=0 or not e.vulnerable or e.node.position.distance_to(p)>reach+1.5:
+		var distance: float = g.flight.core.distance_to(p)-e.r if g.flight else e.node.position.distance_to(p)-1.5
+		if e.hp<=0 or not e.vulnerable or distance>reach:
 			continue
 		if "Ice Mine" in g.items:
 			e.slow = maxf(e.slow,3.0)
@@ -91,8 +94,10 @@ static func bank(g,shot,normal):
 		fragment(g,shot,shot.node.position,speed,0.4)
 
 static func fragment(g,shot,pos,speed,fraction):
-	# launch applies cannon speed itself, so undo the parent's slowdown.
-	if shot.get("cannon",false):
+	# Fragments inherit a parent's velocity, already scaled once by launch.
+	if g.flight:
+		speed /= FLIGHT_SPEED
+	if "Siege Core" in g.items:
 		speed /= 0.65
 	var flags = {"child":true,"chill":shot.get("chill",false),"lance":shot.get("lance",false),"seek":shot.get("seek",false)}
 	var dart = g.launch(pos,speed,shot.mult*fraction,flags)

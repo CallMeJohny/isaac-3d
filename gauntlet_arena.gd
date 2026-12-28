@@ -19,7 +19,7 @@ static func layout(game,cell:Dictionary) -> Array:
 				_strip(pieces,"spikes",s*6.5,-s*5.5,Vector3.RIGHT*s)
 		1: # Causeways. Two narrow crossings between parallel trenches.
 			for s in [-1,1]:
-				for z in [-3.25,3.25]:
+				for z in [-3.75,3.75]:
 					_strip(pieces,"pit",s*6.5,z,Vector3.RIGHT*s)
 				_rock(pieces,s*13.5,-s*5.5)
 		2: # Overlook. Leap to a perch or circle behind it on the open side.
@@ -31,11 +31,11 @@ static func layout(game,cell:Dictionary) -> Array:
 			for s in [-1,1]:
 				_rock(pieces,flip*6.5,s*3.25)
 				_rock(pieces,flip*6.5,s*5.5)
-				_strip(pieces,"pit",-flip*8.5,s*3.25,Vector3.BACK*s)
+				_strip(pieces,"pit",-flip*8.5,s*3.75,Vector3.BACK*s)
 			_perch(pieces,-flip*3.5,flip*7.25)
 		4: # Switchback. Offset trenches leave opposite corners safe to turn.
 			for s in [-1,1]:
-				_strip(pieces,"pit",s*6.5,s*3.25,Vector3.BACK*s)
+				_strip(pieces,"pit",s*6.5,s*3.75,Vector3.BACK*s)
 				_rock(pieces,s*8.75,-s*3.25)
 				_perch(pieces,s*3.5,-s*7.25)
 		5: # Gallery. The outer spike beds discourage camping behind pillars.

@@ -16,7 +16,7 @@ const PRIZES = {"Bell Ringer":"Cantor","Grave Robber":"Veil","Pilgrim":"Falconer
 	"Cartographer":"Wayfinder","Neural Spark":"Conduit","Daybreak":"Lucid"}
 const TASKS = {"Cantor":"Defeat a guardian","Veil":"Find a secret room","Falconer":"Reach depth three",
 	"Wayfinder":"Solve The Scales and The Vigil","Conduit":"Defeat The Synapse in The Cortex",
-	"Lucid":"Face your reflection and wake up"}
+	"Lucid":"Defeat your reflection in the ward"}
 const DEFAULTS = {"runs":0,"wins":0,"kills":0,"xp":0,"rooms":0,"bosses":0,"depth":0,"jumps":0,"seen":0,
 	"found":[],"unlocked":[],"seconds":0,"bestiary":{},"species":0,"secrets":0,"details":true,"mazes":[],"maze_types":0,"synapses":0,"reflections":0}
 var record = DEFAULTS.duplicate(true)
@@ -220,6 +220,9 @@ func thumbnail(title):
 	return art
 
 func icon(title,pos,size,known=true,target=canvas):
+	if title=="custodian":
+		preload("seraph.gd").icon(target,pos,size,known)
+		return
 	var id = names.find(title)
 	if id<0:
 		return
@@ -244,7 +247,7 @@ func _paint():
 		_label(str(i+1)+"    "+TABS[i],r.get_center(),254,21,IVORY if tab==i else MUTED)
 	if tab==0:
 		var numbers = {"Runs":record.runs,"Victories":record.wins,"Kills":record.kills,"Guardians":record.bosses,
-			"Rooms cleared":record.rooms,"Deepest floor":str(record.depth)+" / 9","Experience":record.xp,
+			"Rooms cleared":record.rooms,"Deepest floor":str(record.depth)+" / "+str(game.DEPTHS.size()),"Experience":record.xp,
 			"Play time":"%dh %02dm"%[int(record.seconds/3600),int(record.seconds/60)%60],
 			"Jumps":record.jumps,"Secrets":record.secrets,"Items":record.seen,"Species":record.species}
 		for i in numbers.size():

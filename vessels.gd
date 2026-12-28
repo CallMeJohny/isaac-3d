@@ -128,28 +128,36 @@ static func activate(g):
 		1:
 			for j in range(-3,4):
 				g.special_shot(j*0.109,0.84,{})
-		2: g.reflect = 2.0
+		2: g.reflect = maxf(g.reflect,2.0)
 		3: g.sun_time = maxf(g.sun_time,2.0)
 		4:
 			g.dash = 0.21
 			g.guard = maxf(g.guard,0.4)
-			g.rush = Vector3(g.axis(KEY_D,KEY_A),0,g.axis(KEY_S,KEY_W)).normalized().rotated(Vector3.UP,g.cam.rotation.y)
-			if not g.rush:
-				g.rush = Vector3.FORWARD.rotated(Vector3.UP,g.cam.rotation.y)
+			if g.flight:
+				var direction: Vector3 = g.cam.basis.x*g.axis(KEY_D,KEY_A)-g.cam.basis.z*g.axis(KEY_W,KEY_S)
+				direction.y += g.axis(KEY_SPACE,KEY_CTRL)
+				g.rush = direction.normalized() if direction else -g.cam.basis.z
+			else:
+				g.rush = Vector3(g.axis(KEY_D,KEY_A),0,g.axis(KEY_S,KEY_W)).normalized().rotated(Vector3.UP,g.cam.rotation.y)
+				if not g.rush:
+					g.rush = Vector3.FORWARD.rotated(Vector3.UP,g.cam.rotation.y)
 		5:
 			for j in [-1,0,1]:
 				g.special_shot(j*0.14,1.05,{"seek":true})
 		6:
 			for i in 8:
 				var v = Vector3.FORWARD.rotated(Vector3.UP,g.cam.rotation.y+i*TAU/8)
+				if g.flight:
+					v = -g.cam.basis.z.rotated(g.cam.basis.y,i*TAU/8)
 				g.launch(g.cam.position-Vector3.UP*0.27,v*27,1.55,{"lance":true})
 		7:
-			var feet = g.cam.position*Vector3(1,0,1)
+			var feet = g.cam.position if g.flight else g.cam.position*Vector3(1,0,1)
 			g.spark(feet,Color("79dcff"),6.0)
 			for foe in g.foes:
-				if foe.vulnerable and feet.distance_to(foe.node.position)<=6:
+				var center = g.flight.core if g.flight else foe.node.position
+				if foe.vulnerable and feet.distance_to(center)<=(38 if g.flight else 6):
 					g.wound(foe,3.0*g.power())
-					foe.slow = 2.0
+					foe.slow = maxf(2.0,foe.slow)
 		8:
 			g.guard = maxf(g.guard,0.65)
 			for s in g.shots.duplicate().slice(0,8):

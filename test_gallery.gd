@@ -43,7 +43,7 @@ func run():
 		game.depth = mini(i+1,7)
 		game.here = Vector2i.ZERO if regular else boss
 		if i==7:
-			game.Plan.reveal_shrine(game.dungeon,boss,0.5)
+			game.Plan.reveal_shrine(game.dungeon,boss,0.5,Vector2(0,1))
 			game.here = game.dungeon.find_key(game.dungeon.values().filter(func(c):return c.mode=="Devil Room")[0])
 		game.room = game.dungeon[game.here].type
 		if halls:

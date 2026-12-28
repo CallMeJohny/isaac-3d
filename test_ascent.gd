@@ -35,12 +35,13 @@ func run():
 		assert(bosses.size()==1)
 		var roll := i/100.0
 		var initial = plan.size()
-		var revealed = Plan.reveal_shrine(plan,bosses[0],roll)
-		assert(revealed==("angel" if roll<0.35 else ("devil" if roll<0.7 else "")))
-		var repeated = Plan.reveal_shrine(plan,bosses[0],0.0)
+		var odds := Vector2(0.25,0.5)
+		var revealed = Plan.reveal_shrine(plan,bosses[0],roll,odds)
+		assert(revealed==("angel" if roll<0.25 else ("devil" if roll<0.75 else "")))
+		var repeated = Plan.reveal_shrine(plan,bosses[0],0.0,odds)
 		assert(repeated=="")
-		assert(plan.size()==initial+int(roll<0.7))
-		assert(plan.values().any(func(c):return c.mode=="Devil Room")== (roll>=0.35 and roll<0.7))
+		assert(plan.size()==initial+int(roll<0.75))
+		assert(plan.values().any(func(c):return c.mode=="Devil Room")== (roll>=0.25 and roll<0.75))
 	game.begin(0)
 	var boss = game.dungeon.find_key(game.dungeon.values().filter(func(c):return c.type==6)[0])
 	game.here = boss
@@ -53,7 +54,7 @@ func run():
 	game.cam.look_at(d*game.bounds+Vector3.UP*1.52)
 	await capture(game,"locked-door")
 	# Force a successful roll for the round trip, independent of random loot.
-	Plan.reveal_shrine(game.dungeon,boss,0.01)
+	Plan.reveal_shrine(game.dungeon,boss,0.01,Vector2(1,0))
 	game.foes[0].hp = 0
 	game._physics_process(1.0/60)
 	assert(game.next_depth and game.foes.is_empty() and game.arena.has_node("Trapdoor"))
@@ -101,7 +102,8 @@ func run():
 	game.room = 6
 	game.chamber()
 	assert(game.score.track==game.score.BOSS)
-	Plan.reveal_shrine(game.dungeon,boss,0.36)
+	assert(game.shrines.reveal(game,0.01)=="devil")
+	assert(game.shrines.first_skipped)
 	game.foes[0].hp = 0
 	game._physics_process(1.0/60)
 	var devil = game.dungeon.find_key(game.dungeon.values().filter(func(c):return c.mode=="Devil Room")[0])
@@ -112,6 +114,7 @@ func run():
 	walk_through(game,direction*game.bounds)
 	assert(game.score.track==game.score.SHRINES["Devil Room"])
 	assert(game.here==devil and game.exits.size()==1 and game.stalls.size()==2)
+	assert(not game.shrines.first_skipped and not game.shrines.bought)
 	game.cam.position = Vector3(0,1.56,5.25)
 	game.cam.look_at(Vector3(0,1.9,0))
 	await capture(game,"devil-room")
@@ -126,13 +129,18 @@ func run():
 		game.resume_save()
 	assert(game.stalls.is_empty() and game.coins==balance and game.cap==7 and game.hp<=7)
 	assert(game.power()>damage and "Soul Tithe" in game.items)
+	assert(game.shrines.bought and not game.shrines.hurt)
 	walk_through(game,-direction*game.bounds)
 	assert(game.score.track==game.score.FLOORS[game.depth-1])
 	assert(game.here==boss and game.next_depth)
 	# Exercise the real clearance event, including the no-shrine branch.
-	var outcomes := {}
-	for attempt in 30:
+	for expected in ["clear","devil_spawn","angel_spawn"]:
 		game.begin(0)
+		if expected=="devil_spawn":
+			game.depth = 2
+		elif expected=="angel_spawn":
+			game.depth = 5
+			game.shrines.restore({shrines={last_depth=2,first_skipped=true}})
 		game.here = game.dungeon.find_key(game.dungeon.values().filter(func(c):return c.type==6)[0])
 		game.room = 6
 		game.chamber()
@@ -140,20 +148,14 @@ func run():
 			enemy.node.queue_free()
 		game.foes.clear()
 		game.score.last_played.clear()
-		seed(910+attempt)
 		game._physics_process(1.0/60)
-		var roll: float = game.dungeon[game.here].angel_roll
-		var expected := "angel_spawn" if roll<0.35 else ("devil_spawn" if roll<0.7 else "clear")
-		outcomes[expected] = true
+		assert(game.dungeon[game.here].has("angel_roll")==(expected!="clear"))
 		for cue in ["angel_spawn","devil_spawn","clear"]:
 			assert(game.score.last_played.has(cue)==(cue==expected))
 		game.score.last_played.clear()
 		game.resume_save()
 		game._physics_process(1.0/60)
 		assert(not game.score.last_played.has(expected))
-		if outcomes.size()==3:
-			break
-	assert(outcomes.size()==3)
 	print("PASS: both shrine stingers and ordinary clear, no replay after restore")
 	print("PASS: Devil Room, both trades, persistence and return")
 	print("PASS: angel rolls, boss, hatch, chapel, save, ward, descent")

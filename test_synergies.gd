@@ -15,7 +15,7 @@ func run():
 	for j in g.Plan.ANGELS.size():
 		g.start_lab(0,1,"",[])
 		var boss = g.dungeon.keys().filter(func(p):return g.dungeon[p].type==6)[0]
-		assert(g.Plan.reveal_shrine(g.dungeon,boss,(j+0.5)*0.35/g.Plan.ANGELS.size())=="angel")
+		assert(g.Plan.reveal_shrine(g.dungeon,boss,(j+0.5)/g.Plan.ANGELS.size(),Vector2(1,0))=="angel")
 		g.here = g.dungeon.keys().filter(func(p):return g.dungeon[p].mode=="Angel Room")[0]
 		g.room = 1
 		g.chamber()

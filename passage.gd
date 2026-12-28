@@ -83,8 +83,9 @@ func _paint():
 	var depth:int = game.depth
 	var progress := smoothstep(0.24,0.99,time)
 	var center := Vector2(640,412)
-	var destination := center+Vector2.RIGHT*90*(depth-5)
-	var marker := destination-Vector2.RIGHT*90*(1-progress)
+	var spacing:float = 720.0/(game.DEPTHS.size()-1)
+	var destination := center+Vector2.RIGHT*(-360+spacing*(depth-1))
+	var marker := destination-Vector2.RIGHT*spacing*(1-progress)
 	# Receding pointed arches and drifting cinders frame the depth markers.
 	for i in 8:
 		var w := 565.0-i*51+progress*24
@@ -105,7 +106,7 @@ func _paint():
 	canvas.draw_line(first,first+Vector2.RIGHT*720,Color(BRASS,fade*0.54),2)
 	canvas.draw_line(first,marker,Color(EMBER,fade),3)
 	for i in range(game.DEPTHS.size()):
-		var p := first+Vector2.RIGHT*90*i
+		var p := first+Vector2.RIGHT*spacing*i
 		var c := Color(GOLD if i+1<=depth else MUTED,fade*(1.0 if i+1<=depth else 0.56))
 		_diamond(p,31,c)
 		_diamond(p,29,Color(DARK,fade))
@@ -116,6 +117,6 @@ func _paint():
 		canvas.draw_circle(marker+Vector2.UP*49,r,Color(EMBER,0.07*fade))
 	_diamond(marker+Vector2.UP*49,9,Color(EMBER,fade))
 	_diamond(marker+Vector2.UP*49,4,Color(IVORY,fade))
-	_label("DEPTH   %d  /  9" % depth,Vector2(640,517),450,21,Color(GOLD,fade))
+	_label("DEPTH   %d  /  %d" % [depth,game.DEPTHS.size()],Vector2(640,517),450,21,Color(GOLD,fade))
 	if game.omens.curse!="":
 		_label("CURSE   /   "+game.omens.curse.to_upper(),Vector2(640,577),560,18,Color(Color("eca2ff"),fade))

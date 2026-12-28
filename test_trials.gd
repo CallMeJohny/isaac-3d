@@ -78,6 +78,8 @@ func run():
 		for hazard in features.hazards:
 			if hazard.get("phase",-1)>=0:
 				features.board.clock = 2.0 if hazard.phase==0 else 0.3
+			# Probe each trap independently. A dead player ignores further hits.
+			game.hp = game.cap
 			game.guard = 0
 			var health = game.hp
 			game.altitude = 1.1

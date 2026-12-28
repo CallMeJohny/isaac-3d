@@ -7,10 +7,12 @@ class Pilot extends "res://fps.gd":
 	var next_jump := 2.8
 
 	func axis(a,_b):
+		if a==KEY_SPACE:
+			return int(signf(cos(elapsed*.78))) if mobile else 0
 		return strafe if a==KEY_D else walk
 
 	func _physics_process(dt):
-		if state=="play" and foes.size()>0:
+		if state=="play" and foes.size()>0 and not passage.active() and not (flight and flight.cinematic()):
 			var target = foes[0]
 			for f in foes:
 				if f.vulnerable and (not target.vulnerable or f.node.position.distance_to(cam.position)<target.node.position.distance_to(cam.position)):
@@ -22,7 +24,9 @@ class Pilot extends "res://fps.gd":
 			pitch = move_toward(pitch,asin(delta.normalized().y),dt*2.7)
 			strafe = int(signf(cos(elapsed*1.83))) if mobile else 0
 			walk = (1 if delta.length()<4 else (-1 if delta.length()>8 else 0)) if mobile else 0
-			if mobile and elapsed>next_jump and lift==0:
+			if flight:
+				walk = -1 if delta.length()<34 else (1 if delta.length()>54 else 0)
+			if not flight and mobile and elapsed>next_jump and lift==0:
 				next_jump = elapsed+2.25
 				jump_queued = true
 			if cooldown<=0.10:
@@ -71,6 +75,8 @@ func run():
 			[0,1,"Challenge Room",[],true],
 			[4,4,"Challenge Room",["Prism Shell","Spring Nail","Briar Hook","Frost","Rime Bell","Ratchet"],true],
 			[2,8,"Challenge Room",["Spindle","Wax Spine","Ash Tail","Chill Wire","Viper Egg","Salt Scab","Fang","Split"],true]]
+	if "--sky" in OS.get_cmdline_user_args():
+		scenarios = [[0,10,"custodian",["Ratchet","Split","Fang","Deadeye","Chain","Glass Choir","Echo","Frost","Quicksilver","Red Lens"],true]]
 	for scenario in scenarios:
 		seed(41+scenario[1])
 		g.mobile = scenario[4]
@@ -84,6 +90,8 @@ func run():
 			g.start_lab(scenario[0],scenario[1],scenario[2],scenario[3])
 		if scenario[2]=="Challenge Room":
 			var cell = g.dungeon[g.here]
+			if cell.get("guardians",false):
+				g.hp = 1
 			var bait = cell.prizes[0] if g.spoils.trays.size() else cell.chests[0]
 			if bait.get("kind")=="Golden":
 				g.keys = maxi(g.keys,1)
@@ -96,10 +104,10 @@ func run():
 		var timings = []
 		var draws = 0
 		var last = Time.get_ticks_usec()
-		while not g.foes.is_empty() and g.state=="play" and g.elapsed<38:
+		while not g.foes.is_empty() and g.state=="play" and g.elapsed<(130 if g.flight else 38):
 			await process_frame
 			var now = Time.get_ticks_usec()
-			if g.elapsed>1 and g.state=="play" and not g.foes.is_empty():
+			if g.elapsed>1 and g.state=="play" and not g.foes.is_empty() and not (g.flight and g.flight.cinematic()):
 				timings.append((now-last)/1000.0)
 				draws = maxi(draws,int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 			last = now
@@ -108,6 +116,10 @@ func run():
 		print("RESULT %s mobile=%s t=%.1fs hp=%d/%d taken=%d dealt=%.1f kills=%d frames=%d avg=%.1f fps p95=%.1fms draws=%d"%[g.V.NAMES[g.role]+" "+scenario[2],scenario[4],g.elapsed,g.hp,g.cap,g.taken,g.dealt,g.kills,timings.size(),1000.0*timings.size()/timings.reduce(func(a,b):return a+b),timings[int(0.95*timings.size())],draws])
 		if scenario[2]=="Challenge Room":
 			print("Challenge stage ",g.dungeon[g.here].stage," / 4 (4 = cleared)")
+		if g.flight:
+			print("Flight phase ",g.flight.phase," released ",g.flight.leaving)
+			while g.state=="play" and g.flight.leaving:
+				await process_frame
 		g.state = "pause"
 		await process_frame
 	for voice in g.score.players+g.score.voices:

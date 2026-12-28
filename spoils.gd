@@ -131,7 +131,12 @@ func prepare_challenge(g,c):
 		return
 	c.bait = true
 	var roll = c.variant%100
-	if roll<35 and add_prize(g,c,Vector3.ZERO,c.variant/100):
+	var guardians: bool = c.get("guardians",false)
+	if (guardians or roll<35) and add_prize(g,c,Vector3.ZERO,c.variant/100):
+		return
+	# A player entering on the last heart may have neither keys nor spare HP.
+	if guardians:
+		c.chests = [{pos=Vector3.ZERO,kind="Silver"}]
 		return
 	var kinds = ["Silver"]
 	if roll>=90:
@@ -369,7 +374,7 @@ func clear(g,c):
 	elif roll<16:
 		chest(g,p)
 	else:
-		var drop = "Heart" if roll<32 else ("Bomb" if roll<48 else ("Key" if roll<66 else "Coin"))
+		var drop = g.vitality.drop(int(c.variant/100)%100) if roll<32 else ("Bomb" if roll<48 else ("Key" if roll<66 else "Coin"))
 		g.spawn_loot(p,drop)
 		if drop=="Coin":
 			g.spawn_loot(p+Vector3(0.84,0,0),"Coin")
@@ -460,7 +465,7 @@ func claim(g,c,feet):
 	if index<0:
 		return false
 	var start = c.mode=="Challenge Room" and c.stage==0
-	var warning = "   /   Starts 3 waves" if start else ""
+	var warning = ("   /   Two guardians" if c.get("guardians",false) else "   /   Starts 3 waves") if start else ""
 	var use = g.requested and not g.auto_run
 	if is_tray:
 		var prize = c.prizes[index]
@@ -504,6 +509,8 @@ func claim(g,c,feet):
 			"Cursed": loot = ["Bomb","Key","Coin"]
 		if reward.roll<ITEM_ODDS[reward.kind] and add_prize(g,c,reward.pos,reward.pick):
 			show_prize(g,c,c.prizes.size()-1)
+		if "Heart" in loot and not reward.get("legacy",false):
+			loot[loot.find("Heart")] = g.vitality.drop(int(reward.pick/3)%100)
 		for i in loot.size():
 			g.spawn_loot(reward.pos+Vector3.RIGHT.rotated(Vector3.UP,i*TAU/loot.size())*0.83,loot[i])
 		g.score.effect("unlock")
@@ -518,7 +525,14 @@ func seal(g,c):
 	g.update_doors(false)
 	next_wave(g,c)
 
+static func wave_count(c):
+	return 2 if c.get("guardians",false) else 3
+
 static func wave(g,c):
+	if c.get("guardians",false):
+		# Each pair of floors brings back earlier guardians without their adds.
+		var count = mini(7,g.depth)
+		return [g.Enc.LORDS[(c.variant+c.stage-1)%count]]
 	var pool = g.Enc.POOLS[g.depth-1]
 	var result = []
 	for i in mini(6,c.stage+1+int(g.depth/3.0)):
@@ -533,5 +547,5 @@ func next_wave(g,c):
 	wave_hint(g,c)
 
 static func wave_hint(g,c):
-	g.hint = "Challenge   /   Wave %d of 3"%c.stage
+	g.hint = "Challenge   /   Wave %d of %d"%[c.stage,wave_count(c)]
 	g.hint_until = g.elapsed+2

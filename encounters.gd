@@ -1,10 +1,10 @@
 extends RefCounted
 
 const M = preload("models.gd")
-const DEPTHS = ["Hollow House","Grayhold","The Ossuary","Saltworks","Drowned Belfry","Cinderfall","The Living Core","The Cortex","The Sleeping Ward"]
+const DEPTHS = ["Hollow House","Grayhold","The Ossuary","Saltworks","Drowned Belfry","Cinderfall","The Living Core","The Cortex","The Sleeping Ward","The Open Sky"]
 const STYLES = [4,5,1,6,7,2,3,8,9]
-const LORDS = ["puppet","crusher","warden","regent","toll","harrow","heart","synapse","reflection"]
-const NAMES = ["THE DOLLMAKER","IRON HEADSMAN","THE BUTCHER","SALT REGENT","THE LAST BELL","THE HARROW","THE LAST PULSE","THE SYNAPSE","MY REFLECTION"]
+const LORDS = ["puppet","crusher","warden","regent","toll","harrow","heart","synapse","reflection","custodian"]
+const NAMES = ["THE DOLLMAKER","IRON HEADSMAN","THE BUTCHER","SALT REGENT","THE LAST BELL","THE HARROW","THE LAST PULSE","THE SYNAPSE","MY REFLECTION","THE LAST CUSTODIAN"]
 const OLD = ["hound","priest","crusher","leech","widow","harrow","heart"]
 const AMBUSH = ["sentry","burrower","ram","hexer"]
 const BROOD = ["mimic","spool","guard","lancer","bellman","drowned"]

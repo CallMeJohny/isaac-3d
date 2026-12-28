@@ -27,9 +27,11 @@ func run():
 	assert(g.relic.position==Vector3.ZERO and g.cam.position.y<1.3)
 	g.cam.look_at(Vector3.UP*1.6)
 	await photo("purple")
-	assert(g.Plan.chances(g.items).is_equal_approx(Vector2(0.60,0.35)))
-	assert(g.Plan.chances(["Black Seal"]).is_equal_approx(Vector2(0.35,0.60)))
-	assert(g.Plan.chances(["Black Seal","Halo Shard"]).is_equal_approx(Vector2(0.35,0.35)))
+	var shrines = preload("shrines.gd").new()
+	shrines.last_depth = 2
+	assert(shrines.odds(5,g.items).is_equal_approx(Vector2(0.75,0.25)))
+	assert(shrines.odds(5,["Black Seal"]).is_equal_approx(Vector2(0.25,0.75)))
+	assert(shrines.odds(5,["Black Seal","Halo Shard"]).is_equal_approx(Vector2(0.5,0.5)))
 	var old = g.dungeon.duplicate(true)
 	var rooms = old.values().filter(func(c):return c.has("pattern"))
 	for cell in rooms:

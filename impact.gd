@@ -15,7 +15,7 @@ static func sphere(start:Vector3,step:Vector3,center:Vector3,r:float) -> float:
 
 static func trace(g,start:Vector3,step:Vector3,r:float,mine:bool):
 	var hit = {t=INF,normal=Vector3.ZERO,kind="",point=start+step}
-	var limit = Vector3(g.bounds.x,6*g.architecture.scale.y,g.bounds.z)
+	var limit = Vector3(g.bounds.x,94.0 if g.flight else 6*g.architecture.scale.y,g.bounds.z)
 	for axis in 3:
 		if absf(step[axis])<0.000001:
 			continue

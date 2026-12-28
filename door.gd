@@ -5,7 +5,7 @@ const IRON := Color("292431")
 const BRASS := Color("bd844c")
 const DARK := Color("180f1b")
 const COLORS := {
-	"library":"8eeaff","challenge":"ff8860",
+	"library":"8eeaff","challenge":"ff8860","duel":"ff395f",
 	"secret":"86ffce", "normal":"e2d2b9", "boss":"ff5049", "gold":"ffce35", "shop":"ffac4e",
 	"sacrifice":"eb3564", "locked":"c5aeff",
 	"angel":"a8f4ff", "devil":"ff395f", "start":"95eac3"
@@ -70,6 +70,9 @@ func passage():
 
 func build(parent, direction: Vector3, opened: bool, icon: String):
 	arena = parent
+	if icon.ends_with("_hp"):
+		icon = icon.trim_suffix("_hp")
+		opened = false
 	var keyed := icon in ["gold_lock","shop_lock"]
 	if keyed:
 		icon = icon.trim_suffix("_lock")
@@ -159,7 +162,11 @@ func mark(icon: String):
 			for s in [-1,1]:
 				rect(.2*s-.16,-.31,.32,.6,ink)
 				rect(.2*s-.1,.1,.2,.04,DARK)
-		"challenge":
+		"challenge","duel":
+			if icon=="duel":
+				oval(0,.29,.2,.17,ink)
+				for s in [-1,1]:
+					oval(s*.075,.3,.042,.054,DARK)
 			for s in [-1,1]:
 				polygon([Vector2(-.34*s,-.41),Vector2(.41*s,.26),Vector2(.36*s,.42),Vector2(-.41*s,-.28)],ink)
 		"secret":
