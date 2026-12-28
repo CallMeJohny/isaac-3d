@@ -10,6 +10,8 @@ const SHRINES := ["Angel Room","Devil Room"]
 const ACTIVE := {"Sun Dial":2,"Storm Bell":2,"Mercy Urn":3,
 	"Book of Cinders":2,"Tide Codex":2,"Mercy Psalm":3,"Hunter Folio":2}
 const SHOP_COSTS := [3,5,7]
+const SIDE_ROOMS := ["Shop","Sacrifice","Gold Room"]
+const BASE_ROOMS := 13 # Start, six fights, two puzzles, three detours and boss.
 
 # A 20 by 12 architectural bay keeps its proportions in either orientation.
 # Legacy stretched rooms use the closest size with the same long axis.
@@ -24,7 +26,7 @@ static func dimensions(cell:Dictionary) -> Vector3:
 	return shape
 
 static func needs_key(cell: Dictionary) -> bool:
-	return cell.mode in ["Gold Room","Shop"] and not cell.get("opened",cell.done)
+	return cell.mode in ["Gold Room","Shop","Library"] and not cell.get("opened",false) and not cell.get("done",false)
 
 static func dead_end(order: Array, p: Vector2i) -> bool:
 	return DIRS.filter(func(d): return order.has(p+d)).size()==1
@@ -41,7 +43,6 @@ static func icon(cell: Dictionary) -> String:
 		"Shop": return "shop"
 		"Gold Room": return "gold"
 		"Sacrifice": return "sacrifice"
-		"Locked Vault": return "locked"
 	if cell.gift!="":
 		return "gold"
 	return "start" if cell.get("start",false) else "normal"
@@ -105,15 +106,30 @@ static func upgrade(plan: Dictionary, order: Array, owned: Array):
 		# Retain the node and its clear state so old routes and checkpoints stay valid.
 		if cell.mode=="Rest Chamber":
 			cell.mode = ""
+		if cell.mode=="Locked Vault":
+			# An active relic left here by the player is still theirs to reclaim.
+			if cell.get("swapped",false) and cell.gift!="":
+				if not cell.has("prizes"):
+					cell.prizes = []
+				cell.prizes.append({title=cell.gift,pos=cell.get("altar",Vector3.ZERO),remaining=cell.get("remaining",0),swapped=true})
+			cell.erase("swapped")
+			cell.erase("remaining")
+			cell.gift = ""
+			cell.mode = ""
 		if cell.mode=="Blood Market":
 			cell.mode="Shop"
 			var pool = order.filter(func(k): return k not in owned and k!=FEATHER and not plan.values().any(func(c): return c.gift==k))
 			pool.push_front(cell.gift)
 			cell.stock = stock(pool)
 			cell.gift = ""
-		if cell.mode=="" and cell.gift!="":
+		if cell.mode=="" and cell.get("type",0)!=6 and cell.gift!="":
 			cell.mode="Gold Room"
-		if cell.mode in ["Gold Room","Shop","Sacrifice","Locked Vault"]:
+		if cell.mode=="Gold Room" and cell.has("challenge"):
+			if cell.get("opened",false) or cell.has("progress"):
+				cell.done = true
+			cell.erase("challenge")
+			cell.erase("progress")
+		if cell.mode in SIDE_ROOMS:
 			cell.shape=Vector3.ONE
 			cell.altar=Vector3.ZERO
 
@@ -130,7 +146,7 @@ static func floor_points() -> Array:
 	var branches = DIRS.duplicate()
 	branches.shuffle()
 	order.append_array(branches.slice(0,randi_range(2,3)))
-	while order.size()<14:
+	while order.size()<BASE_ROOMS:
 		var frontier := []
 		var joins := []
 		for origin in order:
@@ -154,7 +170,7 @@ static func floor_points() -> Array:
 
 const BOOKS = ["Book of Cinders","Tide Codex","Mercy Psalm","Hunter Folio"]
 const BONUS = ["Library","Challenge Room"]
-const LAB_ROOMS = ["Shop","Library","Challenge Room","Sacrifice","Secret Room","Locked Vault"]
+const LAB_ROOMS = ["Shop","Library","Challenge Room","Sacrifice","Secret Room","Gold Room"]
 const CHANCES = {"Library":30,"Challenge Room":100}
 
 static func side_branches(plan):
@@ -218,26 +234,26 @@ static func generate(pool:Array,depth:=1):
 
 static func build_floor(pool:Array,depth:int):
 	var order = floor_points()
-	while order.size()<14 or order.filter(func(p):return dead_end(order,p)).size()<5:
+	while order.size()<BASE_ROOMS or order.filter(func(p):return dead_end(order,p)).size()<SIDE_ROOMS.size()+1:
 		order = floor_points()
 	var queue = [Vector2i.ZERO]
-	for i in 14:
+	for i in BASE_ROOMS:
 		for d in DIRS:
 			var p = queue[i]+d
 			if order.has(p) and not queue.has(p):
 				queue.append(p)
-	# The boss guards the farthest leaf. The other four special rooms are detours.
+	# The boss guards the farthest leaf. The other special rooms are detours.
 	for j in range(queue.size()-1,0,-1):
 		if dead_end(queue,queue[j]):
 			var boss = queue.pop_at(j)
 			queue.append(boss)
 			break
-	var types = [2,4,5,1,2,4,5,1,2,4,5]
+	var types = [2,4,5,1,2,4,5,2,4,5]
 	types.shuffle()
-	var special = range(1,13)
+	var special = range(1,BASE_ROOMS-1)
 	special.shuffle()
 	var leaves = special.filter(func(i):return dead_end(queue,queue[i]))
-	var modes = ["Shop","Sacrifice","Locked Vault","Gold Room"]
+	var modes = SIDE_ROOMS
 	var gold = modes.find("Gold Room")
 	for i in modes.size():
 		special.erase(leaves[i])
@@ -247,20 +263,19 @@ static func build_floor(pool:Array,depth:int):
 	var active_index = available.find_custom(func(k): return k in ACTIVE)
 	if active_index>=0:
 		var active = available.pop_at(active_index)
-		available.insert(mini(3,available.size()),active)
+		available.insert(mini(2,available.size()),active)
 	var result = {}
-	for i in 14:
-		var kind = 1 if i==0 else (3 if i==12 else (6 if i==13 else types.pop_back()))
+	for i in BASE_ROOMS:
+		var kind = 1 if i==0 else (3 if i==BASE_ROOMS-2 else (6 if i==BASE_ROOMS-1 else types.pop_back()))
 		var pos = Vector3.ZERO
 		var shape = Vector3(1.35,1,1.35) if i==0 else Vector3(2,1,2)
 		var index = special.find(i)
 		var mode = modes[index] if index>=0 and index<modes.size() else ""
-		if mode in ["Gold Room","Shop","Sacrifice","Locked Vault"]:
+		if mode in SIDE_ROOMS:
 			shape = Vector3.ONE
 		result[queue[i]] = {type=kind,shape=shape,variant=randi_range(0,10000),mode=mode,done=false,drops=[],gift="",altar=pos}
-	for index in [gold,modes.find("Locked Vault")]:
-		if not available.is_empty():
-			result[queue[special[index]]].gift = available.pop_front()
+	if not available.is_empty():
+		result[queue[special[gold]]].gift = available.pop_front()
 	var market = result[queue[special[0]]]
 	market.stock = stock(available)
 	if market.stock.size()>=2 and active_index>=0:
@@ -285,7 +300,6 @@ static func build_floor(pool:Array,depth:int):
 			Formations.assign(cell,cell.trial*3+randi_range(0,2))
 	Formations.assign(result[queue[special[modes.size()]]],15+randi_range(0,2))
 	result[Vector2i.ZERO].start = true
-	result[queue[special[gold]]].challenge = (depth-1)%3
 	# Keep the hidden chamber off the map until the wall is broken.
 	var origins = queue.filter(func(p):return result[p].mode=="" and result[p].type!=6 and p!=Vector2i.ZERO)
 	if not origins.is_empty():

@@ -6,10 +6,11 @@ const FLOORS = [
 ]
 const MENU := "before_the_wound"
 const BOSS := "crown_of_teeth"
+const REFLECTION := "amethyst"
 const SHRINES := {"Angel Room":"featherlight", "Devil Room":"infernal_contract"}
 const ROOMS := {
 	"Shop":"copper_waltz", "Library":"ink_and_dust", "Gold Room":"sun_key",
-	"Locked Vault":"amethyst", "Secret Room":"loose_stone", "Sacrifice":"red_votive",
+	"Secret Room":"loose_stone", "Sacrifice":"red_votive",
 	"Challenge Room":"the_wager"
 }
 const CHALLENGE := "last_stake"
@@ -142,6 +143,7 @@ func effect(cue:String):
 
 func special_rooms() -> Dictionary:
 	var rooms := ROOMS.duplicate()
+	rooms["My Reflection"] = REFLECTION
 	rooms["Challenge waves"] = CHALLENGE
 	rooms["Puzzle Room"] = PUZZLE
 	rooms.merge(SHRINES)
@@ -157,7 +159,7 @@ func enter_room(depth:int, mode:String, fighting_boss:bool, challenge_active:=fa
 	var title: String = FLOORS[depth-1]
 	if depth!=10:
 		if fighting_boss:
-			title = BOSS
+			title = REFLECTION if depth==9 else BOSS
 		elif mode=="Challenge Room" and challenge_active:
 			title = CHALLENGE
 		elif mode in ROOMS:

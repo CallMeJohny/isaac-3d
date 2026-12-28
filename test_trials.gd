@@ -30,7 +30,10 @@ func run():
 	game.save_path = "res://.godot/trials.save"
 	seed(176)
 	game.begin(0)
-	for mode in ["Gold Room","Shop"]:
+	if not game.dungeon.values().any(func(c):return c.mode=="Library"):
+		var added = game.Plan.annex(game.dungeon,"Library",158,game.GIFTS_FPS.keys())
+		assert(added)
+	for mode in ["Gold Room","Shop","Library"]:
 		var dest = game.dungeon.keys().filter(func(p):return game.dungeon[p].mode==mode)[0]
 		var d = game.DIRS.filter(func(v):return game.dungeon.has(dest-v))[0]
 		var origin = dest-d
@@ -49,6 +52,7 @@ func run():
 		walk_through(game,way*game.bounds)
 		assert(game.here==dest and game.keys==0)
 		game.resume_save()
+		assert(game.dungeon[dest].opened and not game.Plan.needs_key(game.dungeon[dest]))
 		walk_through(game,-way*game.bounds)
 		assert(game.here==origin)
 		walk_through(game,way*game.bounds)

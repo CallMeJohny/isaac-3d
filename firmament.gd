@@ -376,6 +376,7 @@ func _end(g):
 		return
 	visible = false
 	g.dungeon[g.here].done = true
+	g.spoils.grant_boss_reward(g,g.dungeon[g.here])
 	g.ledger.add("rooms")
 	g.cam.fov = g.settings.values.fov
 	g.finish("I opened my eyes")

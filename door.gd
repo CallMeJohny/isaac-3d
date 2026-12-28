@@ -73,7 +73,7 @@ func build(parent, direction: Vector3, opened: bool, icon: String):
 	if icon.ends_with("_hp"):
 		icon = icon.trim_suffix("_hp")
 		opened = false
-	var keyed := icon in ["gold_lock","shop_lock"]
+	var keyed := icon.ends_with("_lock")
 	if keyed:
 		icon = icon.trim_suffix("_lock")
 		opened = false

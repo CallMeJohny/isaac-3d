@@ -7,7 +7,9 @@ static func build(parent,mode,altar):
 		room.name = mode
 		_hall(room,mode)
 		return
-	var hue = {"Secret Room":"6fffdc","Locked Vault":"b981ff"}[mode]
+	if mode!="Secret Room":
+		return
+	var hue = "6fffdc"
 	var base = M.pivot(parent,altar.x,0,altar.z)
 	var glow = OmniLight3D.new()
 	glow.light_color = Color(hue)
@@ -22,17 +24,13 @@ static func build(parent,mode,altar):
 		M.box(point,hue,0,0,0,0.035,0.014,0.28,1.25)
 		if i%3==0:
 			M.box(point,hue,0.14,0,0,0.18,0.017,0.018,1.5)
-	match mode:
-		"Secret Room":
-			for j in 18:
-				var a = j*TAU/18
-				var h = 0.29+0.19*sin(j*4.2)
-				var crystal = M.part(base,hue,cos(a)*2.8,h+0.42,sin(a)*2.8,0.12,h,0.12,0.64,true)
-				var t = crystal.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-				t.tween_property(crystal,"position:y",h+1.24,1.3+h)
-				t.tween_property(crystal,"position:y",h+0.42,1.3+h)
-		"Locked Vault":
-			_vault(base)
+	for j in 18:
+		var a = j*TAU/18
+		var h = 0.29+0.19*sin(j*4.2)
+		var crystal = M.part(base,hue,cos(a)*2.8,h+0.42,sin(a)*2.8,0.12,h,0.12,0.64,true)
+		var t = crystal.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		t.tween_property(crystal,"position:y",h+1.24,1.3+h)
+		t.tween_property(crystal,"position:y",h+0.42,1.3+h)
 
 const GILT = "e9ad3c"
 const BRONZE = "a2622e"
@@ -180,51 +178,3 @@ static func _stall(p: Node3D):
 			var hue: String = ["61aca8","b04553","f2bc46","8d64b0"][posmod(i+j,4)]
 			M.part(p,hue,j*0.38,0.89+i*0.79+h,0.21,0.136,h,0.129,0.16)
 			M.box(p,GILT,j*0.38,0.93+i*0.79+2*h,0.21,0.11,0.10,0.11)
-
-static func _vault(root):
-	var violet = "ae66ff"
-	var silver = "f3cfff"
-	for radius in [1.32,1.98,2.08,3.22]:
-		_ring(root,0.045,radius,0.025,violet,1.05)
-	for i in 8:
-		var spoke = M.pivot(root,0,0,0)
-		spoke.rotation.y = TAU*i/8
-		M.box(spoke,silver,0,0.05,2.58,0.26,0.024,0.26,0.65).rotation.y = PI/4
-		for side in [-1,1]:
-			M.box(spoke,violet,0.19*side,0.049,2.62,0.039,0.014,1.14,0.7).rotation.y = 0.29*side
-	for s in [-1,1]:
-		for t in [-1,1]:
-			var p = M.pivot(root,s*6.65,0,t*3.35)
-			M.box(p,"311d46",0,2.7,0,0.85,5.4,0.85)
-			for y in [0.18,0.51,4.9,5.22]:
-				M.box(p,"ad835e",0,y,0,1.16,0.28,1.16)
-				M.box(p,violet,0,y,0,1.19,0.06,1.19,0.9)
-			for i in 4:
-				var face = M.pivot(p,0,0,0)
-				face.rotation.y = i*PI/2
-				M.box(face,violet,0,2.7,0.436,0.055,3.98,0.045,0.9)
-				M.box(face,"f1bbff",0,2.54,0.48,0.36,0.36,0.1,1.1).rotation.z = PI/4
-			var banner = M.pivot(root,s*3.94,0,t*5.77)
-			if t>0:
-				banner.rotation.y = PI
-			M.box(banner,"382054",0,3.12,0,2.14,4.2,0.14)
-			for side in [-1,1]:
-				M.box(banner,GILT,side*0.99,3.12,0.082,0.044,4.2,0.06)
-			_key(banner,3.43,0.13,silver)
-	var crown = M.pivot(root,0,4.38,0)
-	for y in [-0.16,0.16]:
-		_ring(crown,y,1.41,0.036,GILT,0.35)
-	for i in 12:
-		var socket = M.pivot(crown,0,0,0)
-		socket.rotation.y = TAU*i/12
-		M.box(socket,violet,0,0,1.42,0.28,0.28,0.06,1).rotation.z = PI/4
-	_key(crown,0.23,0,silver)
-	crown.create_tween().set_loops().tween_property(crown,"rotation:y",TAU,14.0).from(0.0)
-
-static func _key(parent,y,z,c):
-	var key = M.pivot(parent,0,y,z)
-	var bow = _ring(key,0.36,0.38,0.075,c,0.7)
-	bow.rotation.x = PI/2
-	M.box(key,c,0,-0.5,0,0.15,1.06,0.124,0.7)
-	for h in [-0.65,-0.94]:
-		M.box(key,c,0.15,h,0,0.39,0.13,0.124,0.7)

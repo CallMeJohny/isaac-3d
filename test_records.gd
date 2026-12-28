@@ -91,26 +91,14 @@ func run():
 	g.interact(Vector3.ZERO)
 	g.resume_save()
 	assert("Fossil Moon" in g.items and not g.relic and book.record.secrets==1)
-	for v in [1,2]:
-		g.here = g.dungeon.keys().filter(func(k):return g.dungeon[k].mode=="Gold Room")[0]
-		var cell = g.dungeon[g.here]
-		cell.challenge = v
-		cell.done = false
-		cell.erase("progress")
-		g.room = cell.type
-		g.entry = Vector2i.ZERO
-		g.chamber()
-		assert(not g.relic and g.features.plates.size()==v)
-		await photo("gold"+str(v))
-		while g.features.plates.size():
-			var plate = g.features.plates[0]
-			g.cam.position = plate.position+Vector3.UP*1.52
-			g.altitude = plate.position.y
-			g.lift = 0
-			g._physics_process(1.0/60)
-		assert(g.unlocked and g.relic)
-		g.resume_save()
-		assert(g.relic and g.features.plates.is_empty())
+	g.here = g.dungeon.keys().filter(func(k):return g.dungeon[k].mode=="Gold Room")[0]
+	g.room = g.dungeon[g.here].type
+	g.entry = Vector2i.ZERO
+	g.chamber()
+	assert(g.unlocked and g.relic and g.features.plates.is_empty() and g.features.hazards.is_empty())
+	await photo("gold")
+	g.resume_save()
+	assert(g.relic and g.relic.position==Vector3.ZERO)
 	for i in 17:
 		book.encounter(book.beasts[i],i%2==0)
 	book.persist()
@@ -168,5 +156,5 @@ func run():
 			voice.stop()
 		await create_timer(0.35).timeout
 	await process_frame
-	print("PASS: migration, discoveries, unlocks, secret wall, gold trials, nine skills, results and isolated lab")
+	print("PASS: migration, discoveries, unlocks, secret wall, Gold Room, nine skills, results and isolated lab")
 	quit()

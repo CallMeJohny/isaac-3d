@@ -76,22 +76,10 @@ func try_wall(game,p,radius=3.4):
 	game.remember()
 	return true
 
-var vault
-
-func treasury(game,cell):
-	puzzle = true
-	progress = cell.get("progress",{})
-	cell.progress = progress
-	vault = preload("treasury.gd").new()
-	vault.build(game,self,cell)
-
 func setup(game, cell: Dictionary):
 	spawn = game.cam.position
 	if cell.has("crack"):
 		mark_wall(game,cell.crack)
-	if cell.get("challenge",0)>0:
-		treasury(game,cell)
-		return
 	if not cell.has("trial") and not cell.has("formation") and cell.mode!="Challenge Room":
 		return
 	puzzle = cell.get("trial",-1)>=5
@@ -170,8 +158,6 @@ func tick(game, feet: Vector3,dt:=1.0/60):
 		board.tick(game,feet,dt)
 	else:
 		step_plates(game,feet)
-		if vault:
-			vault.tick(game,self,dt)
 	for hazard in hazards:
 		var raised = true
 		if board and board.complete and hazard.kind=="spikes":
@@ -219,8 +205,6 @@ func recover(game,dt: float):
 		via_center = true
 
 func demo_target(game) -> Vector3:
-	if vault:
-		return vault.demo_target(game,self)
 	if board:
 		return board.demo_target(game)
 	var feet := Vector3(game.cam.position.x,0,game.cam.position.z)

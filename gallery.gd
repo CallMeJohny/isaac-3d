@@ -62,6 +62,15 @@ func preview(name):
 	var path = "res://docs/screenshots/"+name+".jpg"
 	assert(root.get_texture().get_image().save_jpg(path,0.92)==OK)
 
+func gold_room(game):
+	game.start_lab(0,1,"Gold Room",[])
+	game.omens.curse = ""
+	game.cam.position = Vector3(0,1.56,3.8)
+	game.cam.look_at(Vector3.UP*.88)
+	game.ledger.toast_time = 0
+	game.refresh()
+	await preview("gold")
+
 func readme(game):
 	game.testing = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://docs/screenshots"))
@@ -114,22 +123,19 @@ func readme(game):
 		game.ledger.toast_time = 0
 		game.refresh()
 		await preview(mode.get_slice(" ",0).to_lower())
-	for row in [[1,"Split River","river"],[2,"The Anvil","gate"],[1,"Locked Vault","vault"]]:
+	for row in [[1,"Split River","river"],[2,"The Anvil","gate"]]:
 		game.start_lab(0,row[0],row[1],[])
 		game.omens.curse = ""
-		if row[2]=="vault":
-			game.cam.position = Vector3(0,1.56,3.8)
-			game.cam.look_at(Vector3.UP*0.88)
-		else:
-			var cell = game.dungeon[game.here]
-			cell.variant = 0
-			game.Plan.Formations.assign(cell,cell.formation)
-			game.chamber()
-			game.cam.position = Vector3(0,4.4,game.bounds.z-1.6)
-			game.cam.look_at(Vector3.ZERO)
+		var cell = game.dungeon[game.here]
+		cell.variant = 0
+		game.Plan.Formations.assign(cell,cell.formation)
+		game.chamber()
+		game.cam.position = Vector3(0,4.4,game.bounds.z-1.6)
+		game.cam.look_at(Vector3.ZERO)
 		game.ledger.toast_time = 0
 		game.refresh()
 		await preview(row[2])
+	await gold_room(game)
 	game.start_lab(0,1,"Heart Gallery",[])
 	for kind in game.vitality.HEARTS.slice(2):
 		game.vitality.collect(game,kind)

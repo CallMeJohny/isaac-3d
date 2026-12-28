@@ -50,7 +50,7 @@ A crystal floats above your mechanical glove. It changes colour with your vessel
 | Library | Shop |
 | --- | --- |
 | ![Two books in the Library](docs/screenshots/library.jpg) | ![Discounted relics at the market](docs/screenshots/shop.jpg) |
-| Choose one of two books. Try Hunter Folio to lance every exposed enemy. | Spend coins on a relic, buy a spare bomb or pay to change the stock. |
+| Spend one key at the door and choose one of two books. Try Hunter Folio to lance every exposed enemy. | Spend coins on a relic, buy a spare bomb or pay to change the stock. |
 
 - **30 more relics** include four active books and five bomb upgrades. Combine Prism Shell, Spring Nail and Briar Hook to bank a shot twice and release two piercing shards on the first rebound.
 - **Nine tarot cards and nine runes** share one pocket. Try The Moon to reach a cracked wall with a bomb, or save Etching until you have two keys and two bombs.
@@ -70,7 +70,7 @@ Open **Settings** from the main menu or pause screen to set Master, Music and SF
 
 Open **Soundtrack** beside Developer lab on the main menu to listen without starting a run. Use **1 / 2** for the two lists, **Left / Right** to skip, **Space** to pause and **Esc** to return. Click the timeline to seek.
 
-The new score runs **18 minutes and 55 seconds** before looping. Paper Lanterns introduces a short rising phrase on muted keys. It returns over a heartbeat in Ward at Dawn and opens out over the drums of The Sky Opens. The guardian's three phases change the speed and filtering of the final track.
+The new score runs **18 minutes and 55 seconds** before looping. Paper Lanterns opens with a piano phrase over low octaves. Listen for its return in the strings of Ward at Dawn and above the timpani in The Sky Opens. The guardian's three phases change the speed and filtering of the final track.
 
 | Location | Music | Length |
 | --- | --- | ---: |
@@ -87,7 +87,7 @@ The new score runs **18 minutes and 55 seconds** before looping. Paper Lanterns 
 | Shop | [Copper Waltz](audio/music/copper_waltz.ogg) | 0:34 |
 | Library | [Ink and Dust](audio/music/ink_and_dust.ogg) | 0:37 |
 | Gold Room | [Sun Key](audio/music/sun_key.ogg) | 0:32 |
-| Locked Vault | [Amethyst](audio/music/amethyst.ogg) | 0:31 |
+| My Reflection on IX | [Amethyst](audio/music/amethyst.ogg) | 0:31 |
 | Secret Room | [Loose Stone](audio/music/loose_stone.ogg) | 0:44 |
 | Sacrifice | [Red Votive](audio/music/red_votive.ogg) | 0:41 |
 | Puzzles | [Clockwork](audio/music/clockwork.ogg) | 0:38 |
@@ -95,12 +95,12 @@ The new score runs **18 minutes and 55 seconds** before looping. Paper Lanterns 
 | Challenge Room · waves | [Last Stake](audio/music/last_stake.ogg) | 0:47 |
 | Angel Room | [Featherlight](audio/music/featherlight.ogg) | 0:40 |
 | Devil Room | [Infernal Contract](audio/music/infernal_contract.ogg) | 0:37 |
-| Guardians on I–IX | [Crown of Teeth](audio/music/crown_of_teeth.ogg) | 0:56 |
+| Guardians on I–VIII | [Crown of Teeth](audio/music/crown_of_teeth.ogg) | 0:56 |
 | Menu and results | [Before the Wound](audio/music/before_the_wound.ogg) | 1:04 |
 
 The Wager follows you into the Challenge Room. Taking a prize brings in Last Stake, which plays across all waves. The calmer theme returns after the last kill. Special rooms crossfade back to the floor music at the point where you left it.
 
-The 22 arrangements use short instrument samples and percussion cut from the project's original mixes and sound effects. The main menu retains its original recording.
+The 22 new arrangements use sampled piano, solo and ensemble strings, low brass, choir and percussion. The arrangements were rendered with the Windows General MIDI sound bank. The main menu retains its original recording.
 
 An ascending chime announces an Angel Room. A descending impact announces a Devil Room. Each cue plays once on the SFX bus when the door appears. Entering the room changes the music. Leaving resumes the floor track.
 
@@ -108,7 +108,7 @@ The original arrangements use guitar hits from [MusicRadar SampleRadar](https://
 
 ## The descent
 
-The first nine depths each have 14 base rooms, a guaranteed Challenge Room and a 30% chance of a Library. A secret room and a shrine can expand the map further. Follow the skull to the guardian. Clear the fight to open a hatch in the center. Step off the hatch first if you were standing on it. The Last Pulse opens the way to The Cortex. Dodge the positions marked by The Synapse. In The Sleeping Ward your double mirrors movement and returns fire after a short delay. The final hatch leads directly to the airborne arena on depth X.
+The first nine depths each have 13 base rooms, a guaranteed Challenge Room and a 30% chance of a Library. A secret room and a shrine can expand the map further. Follow the skull to the guardian. Every guardian on depths I–IX drops a free relic to the left of the central hatch. The golden chest on the right is a separate reward and costs a key. Take the relic before descending. The final guardian on X automatically adds a passive relic to the results. Step off the hatch first if you were standing on it. The Last Pulse opens the way to The Cortex. Dodge the positions marked by The Synapse. In The Sleeping Ward your double mirrors movement and returns fire after a short delay. The final hatch leads directly to the airborne arena on depth X.
 
 ### Angel and Devil Rooms
 
@@ -212,7 +212,7 @@ The game retains existing totals, achievements and discoveries in `user://marrow
 
 Both maps reveal visited rooms and their immediate neighbors. Gold outlines mark unexplored rooms, padlocks mark doors that need a key. Discovered rooms keep their proportions and door symbols. Each descent shows your next stop on a ten-depth route and starts a fresh map. A cyan arrow marks your position and facing. Green rooms are clear. Walk over coins, keys and hearts to collect them. Pickups you cannot use stay on the floor.
 
-The floor branches from the entrance and can form a loop. The shop, treasury, locked vault, sacrifice room and optional rooms each sit at a dead end. The boss waits at the farthest dead end. Walking up to a locked shop or treasury spends one key on the first visit. The route to the boss is always accessible without spending keys.
+The floor branches from the entrance and can form a loop. The shop, Gold Room, sacrifice room and optional rooms each sit at a dead end. The boss waits at the farthest dead end. The shop, Gold Room and Library each cost one key to enter. The door stays open for the rest of the floor. The route to the boss is always accessible without spending keys.
 
 After clearing a room, look for a mint-green crack in the masonry. Plant a bomb near it with **B**, then retreat. Bombs also break rocks and damage nearby enemies and the player. The hidden chamber contains a key, coins, a rune and Fossil Moon. Some chambers also hold a chest. Every fifth volley orbits you before flying out. Subsequent secret rooms offer a heart in place of another moon.
 
@@ -240,7 +240,7 @@ Up to six Soul and Black Hearts stack outside your red containers. The newest br
 | ![Cursed, silver and golden chests before the fight](docs/screenshots/challenge.jpg) | ![The offering seal](docs/screenshots/sacrifice.jpg) |
 | Look around freely. **E** on a relic or chest locks the doors and starts the fight. You can still open the other chests during combat. | Walk onto the seal to trade 1 HP. Step away to reset it. At 1 HP, press **E** to confirm a lethal offering. |
 
-Each exploration floor has one Challenge Room with one of six battle layouts. The door checks your current red and temporary HP together. Once you finish a challenge you can return at any health.
+Each exploration floor has one Challenge Room with one of six battle layouts. The door checks your current red and temporary HP together. Once you finish a challenge you can return at any health. In the two-guardian challenge each defeated guardian also drops a free relic.
 
 | Depths | Entry | Battle |
 | --- | --- | --- |
@@ -271,9 +271,9 @@ Regular rooms pay out on clear. If you have no key on your first ordinary clear 
 
 ### Terrain
 
-![A floating relic in the Locked Vault](docs/screenshots/vault.jpg)
+![Split floating above its tray in the Gold Room](docs/screenshots/gold.jpg)
 
-The first Gold Room is open inside. Later floors cycle between zero, one and two seals. Cross the catwalk, time the alternating spikes or shoot through mineral cover to reach the seals. Completing the room bridges its pits and retracts the spikes. Your reward floats above a shallow brass tray.
+In every Gold Room, walk straight to the brass tray in the center and press **E** to take the relic. You can also leave and come back for it later.
 
 Each exploration floor draws six distinct combat rooms from 18 designs. Corners, bridges, cover and enemy positions change together when the room rotates or mirrors. Ground enemies can flank around pits, teeth and cover and recalculate their route when a rock breaks. Shoot a boulder twice to break it. Jump over spikes and pits. Falling into a pit returns you to the entrance. Neighbouring pits share an opening. Shots from either side hit solid cover and can pass above it. A cannonball breaks a boulder in one hit.
 
@@ -294,14 +294,12 @@ Each exploration floor has a movement puzzle and a shooting puzzle. Green marks 
 
 Completed seals and selected weights persist on reload. Prior maze completions still count toward Wayfinder.
 
-A single relic floats above a small tray in the center. In the purple Locked Vault, look for a hanging key.
-
 | Room | Exchange |
 | --- | --- |
 | Crown · Gold Room | 1 key to enter, one free relic inside |
 | Coin · Shop | 1 key to enter. Three offers for 3, 5 and 7 coins. One is discounted by 2. Chalice reduces each price by 2, down to 1. |
 | Drop · Sacrifice | Offer 1 HP for a chance at a relic, supplies or a chest |
-| Lock · Locked Vault | 1 key for a relic |
+| Book · Library | 1 key to enter, choose one of two books |
 
 The shop sells one heart for 2 coins, one bomb for 3 and one key for 4. Restocking unsold relics costs 2 coins the first time and one more on every use. Swapped relics stay put.
 
@@ -349,13 +347,15 @@ One local checkpoint records the map, depth, inventory and health. Entering a ro
 
 ## Developer lab
 
-Press **F9** at the main menu. Choose **The Open Sky → Full floor** for flight, or **Heart Gallery** to try all six hearts in the Hollow House. The final guardian always uses the sky arena. Ground encounters selected on depth X use the ward. Pick a vessel, then choose a whole floor, a puzzle, a special room, a single enemy or any of the 18 named battle layouts. The shop, library, challenge, sacrifice, secret and vault presets include test currency, bombs and a key. Tick any combination of passive relics and one active relic. Use the pocket selector to start with a specific card or rune. Every test includes the vessel's starting relic. Hover for descriptions. Lab progress stays in memory. Use **Esc** to return to the lab or main menu.
+Press **F9** at the main menu. Choose **The Open Sky → Full floor** for flight, or **Heart Gallery** to try all six hearts in the Hollow House. The final guardian always uses the sky arena. Ground encounters selected on depth X use the ward. Pick a vessel, then choose a whole floor, a puzzle, a special room, a single enemy or any of the 18 named battle layouts. The shop, library, challenge, sacrifice, secret and Gold Room presets include test currency, bombs and a key. Tick any combination of passive relics and one active relic. Use the pocket selector to start with a specific card or rune. Every test includes the vessel's starting relic. Hover for descriptions. Lab progress stays in memory. Use **Esc** to return to the lab or main menu.
 
 ## Development
 
 - Use `godot --script test_audio.gd` to play all 23 loops, check crossfades and confirm floor position after a detour. Run `godot --script test_jukebox.gd` to check both soundtrack lists, pause, seeking and restoration of the menu music.
 
-- Use `godot --headless --script test_formations.gd` to check floor branches, spawns and routes from all four doors. The pursuit and treasury tests cover pathfinding and six reward layouts.
+- Use `godot --headless --script test_formations.gd` to check floor branches, spawns and routes from all four doors. The pursuit test checks enemy pathfinding.
+- Run `godot --headless --script test_treasury.gd` to check key use, free re-entry, pickups and older Gold Room saves across all nine exploration floors.
+- Run `godot --headless --script test_boss_rewards.gd` to check guaranteed boss drops, active swaps, challenge rewards and the finale.
 - Use `godot --resolution 1280x720 --disable-vsync --script test_duels.gd -- --formations` to play four ordinary combat rooms with scripted controls and normal damage.
 - Use `godot --headless --script test_spoils.gd` to check seeded room rolls, marked enemies, shops, chests and challenge checkpoints.
 - Run `test_synergy.gd` and `test_omens.gd` with the same options for the new relic combinations, cards and runes.
@@ -369,7 +369,7 @@ Press **F9** at the main menu. Choose **The Open Sky → Full floor** for flight
 Run from the project directory with Godot 4.8 on PATH.
 
 - `godot --headless --script test_records.gd` checks migration, secrets, plates, unlocks, results and save isolation. Add `-- --capture` with a graphical renderer for screenshots in `.godot/`.
-- `godot --headless --script test_circuits.gd` checks merged pits, puzzle resets, six routes, vault placement, relics and cover.
+- `godot --headless --script test_circuits.gd` checks merged pits, puzzle resets, six routes, special room placement, relics and cover.
 - `godot --headless --script test_synergies.gd` checks angel gifts and projectile interactions.
 - `godot --resolution 1280x720 --disable-vsync --script test_duels.gd` measures rendered combat with scripted controls, normal damage, native physics and no added protection. It logs fight duration, remaining health, damage, average FPS, frame time at the 95th percentile and peak draw calls. Append `-- --relics` for three fights using the new relics. Run on an idle system for comparable measurements.
 - `godot --script bake_catalog.gd` regenerates the icon sheet from the models when the catalog changes. Reimport it before testing.

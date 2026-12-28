@@ -40,8 +40,19 @@ func run():
 	Plan.upgrade(old_plan,["Fang","Echo","Mint"],[])
 	var converted = old_plan[Vector2i.ZERO]
 	assert(converted.mode=="Shop" and converted.stock.size()==3 and converted.drops[0][1]=="Coin")
+	var legacy = {
+		"old_library":{mode="Library",gift="",drops=[],done=true},
+		"vault":{mode="Locked Vault",gift="Fang",drops=[],done=false},
+		"visited":{mode="Gold Room",gift="Mint",drops=[],done=false,challenge=2,opened=true},
+		"new":{mode="Gold Room",gift="Mint",drops=[],done=false,challenge=1},
+	}
+	Plan.upgrade(legacy,[],[])
+	assert(not Plan.needs_key(legacy.old_library))
+	assert(legacy.vault.mode=="" and legacy.vault.gift=="" and not legacy.vault.done)
+	assert(not Plan.needs_key(legacy.visited) and legacy.visited.done and not legacy.visited.has("challenge"))
+	assert(Plan.needs_key(legacy.new) and not legacy.new.has("challenge") and legacy.new.gift=="Mint")
 	for iteration in 100:
-		var plan = Plan.generate(game.GIFTS_FPS.keys())
+		var plan = Plan.generate(game.GIFTS_FPS.keys(),iteration%9+1)
 		var reached = [Vector2i.ZERO]
 		var i = 0
 		while i<reached.size():
@@ -50,7 +61,7 @@ func run():
 				if plan.has(p) and p not in reached:
 					reached.append(p)
 			i += 1
-		assert(reached.size()==plan.size() and plan.size() in [14,15,16])
+		assert(reached.size()==plan.size() and plan.size() in [14,15])
 		var variants = []
 		for p in plan:
 			if plan[p].type==6 or Plan.needs_key(plan[p]):
@@ -59,9 +70,9 @@ func run():
 				variants.append(plan[p].trial)
 		variants.sort()
 		assert(variants==range(7))
-		assert(not plan.values().any(func(c):return c.mode=="Rest Chamber"))
+		assert(not plan.values().any(func(c):return c.mode in ["Rest Chamber","Locked Vault"] or c.has("challenge")))
 		assert(plan.values().filter(func(c):return c.mode=="" and c.type!=6 and not c.get("start",false)).size()==8)
-		for mode in ["Sacrifice","Locked Vault","Shop","Gold Room"]:
+		for mode in ["Sacrifice","Shop","Gold Room"]:
 			assert(plan.values().filter(func(c):return c.mode==mode).size()==1)
 		var store = plan.values().filter(func(c):return c.mode=="Shop")[0]
 		assert(store.stock.size()==3 and store.stock[1].title in Plan.ACTIVE)
@@ -81,6 +92,22 @@ func run():
 		assert(game.here==old_room and game.hp==3)
 		assert(Plan.icon(game.dungeon[old_room])=="normal" and not game.exits.is_empty())
 		assert(game.unlocked==cleared and game.foes.is_empty()==cleared)
+	# Restore a player-owned active left on the retired pedestal, including its charge.
+	var vault = game.dungeon[old_room]
+	vault.mode = "Locked Vault"
+	vault.gift = "Sun Dial"
+	vault.swapped = true
+	vault.remaining = 1
+	game.remember()
+	game.resume_save()
+	game.remember()
+	game.resume_save()
+	var migrated = game.dungeon[old_room]
+	assert(migrated.mode=="" and migrated.gift=="" and migrated.prizes.size()==1)
+	assert(game.here==old_room and game.unlocked and not game.exits.is_empty())
+	press(KEY_E)
+	game.interact(migrated.prizes[0].pos)
+	assert(game.selected=="Sun Dial" and game.recharge==1)
 	game.descend()
 	assert(game.hp==4)
 	game.resume_save()
@@ -94,33 +121,25 @@ func run():
 	game.hp -= 1
 	game.interact(Vector3(0,0,1.8))
 	assert(game.loot_nodes.is_empty() and game.hp==game.cap)
-	for mode in ["Gold Room","Locked Vault"]:
-		var c = enter(mode)
-		assert(game.foes.is_empty() and game.unlocked)
-		await capture(mode)
-		game.hp = 2
-		game.cap = 2
-		game.keys = 0
-		if mode!="Gold Room":
-			press(KEY_E)
-			game.interact(c.altar)
-			assert(c.gift!="")
-		game.hp = 5
-		game.cap = 7
-		game.keys = 1
-		game.requested = false
-		var reward = c.gift
-		game.interact(c.altar)
-		assert(c.gift!="")
-		press(KEY_E)
-		game.interact(c.altar)
-		assert(c.gift=="")
-		assert(game.cap==(5 if mode=="Sacrifice" else 7)+{"Leadheart":2,"Second Heart":3}.get(reward,0))
-		assert(game.hp==5+{"Leadheart":2,"Second Heart":3,"Blood Pact":-1}.get(reward,0))
-		assert(game.keys==(0 if mode=="Locked Vault" else 1)+(2 if reward=="Gilded Key" else 0))
-		game.resume_save()
-		assert(game.dungeon[game.here].gift=="" and game.relic==null)
-		await process_frame
+	var c = enter("Gold Room")
+	assert(game.foes.is_empty() and game.unlocked and game.features.plates.is_empty())
+	await capture("Gold Room")
+	game.hp = 5
+	game.cap = 7
+	game.keys = 0
+	game.requested = false
+	var reward = c.gift
+	game.interact(c.altar)
+	assert(c.gift!="")
+	press(KEY_E)
+	game.interact(c.altar)
+	assert(c.gift=="")
+	assert(game.cap==7+{"Leadheart":2,"Second Heart":3}.get(reward,0))
+	assert(game.hp==5+{"Leadheart":2,"Second Heart":3,"Blood Pact":-1}.get(reward,0))
+	assert(game.keys==(2 if reward=="Gilded Key" else 0))
+	game.resume_save()
+	assert(game.dungeon[game.here].gift=="" and game.relic==null)
+	await process_frame
 	var shop = enter("Shop")
 	game.receive("Sun Dial")
 	game.recharge = 1

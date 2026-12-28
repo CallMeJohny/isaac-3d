@@ -38,7 +38,7 @@ func plans():
 			totals[mode] += 1
 			var p = rooms[0]
 			assert(Plan.DIRS.filter(func(d):return Plan.connected(plan,p,p+d)).size()==1)
-			assert(not Plan.needs_key(plan[p]))
+			assert(Plan.needs_key(plan[p])==(mode=="Library"))
 		if plan.values().any(func(c):return c.has("crack")):
 			var host = plan.keys().filter(func(k):return plan[k].has("crack"))[0]
 			assert(not plan.has(host+plan[host].crack))

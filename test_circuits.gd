@@ -21,12 +21,12 @@ func run():
 	g.set_physics_process(false)
 	g.testing = true
 	seed(129)
-	g.start_lab(0,1,"Locked Vault",["Second Heart","Leadheart","Wind Spur","Siege Core","Halo Shard","Mouse Tail"])
+	g.start_lab(0,1,"Gold Room",["Second Heart","Leadheart","Wind Spur","Siege Core","Halo Shard","Mouse Tail"])
 	assert(g.hp==15 and g.body_scale<1 and g.rate()<1.0 and g.move_speed()>7)
-	assert(g.keys>=1 and g.dungeon[g.here].mode=="Locked Vault")
+	assert(g.keys>=1 and g.dungeon[g.here].mode=="Gold Room")
 	assert(g.relic.position==Vector3.ZERO and g.cam.position.y<1.3)
 	g.cam.look_at(Vector3.UP*1.6)
-	await photo("purple")
+	await photo("gold")
 	var shrines = preload("shrines.gd").new()
 	shrines.last_depth = 2
 	assert(shrines.odds(5,g.items).is_equal_approx(Vector2(0.75,0.25)))
@@ -71,7 +71,7 @@ func run():
 	var bounced = g.launch(Vector3(0,1,4),Vector3.FORWARD*100,1,{})
 	g.advance_bolts(0.04)
 	assert(bounced.v.z>0 and not bounced.bounce)
-	print("PASS: vault, health, scale, fire, favour, aura, swept cover on both sides, ricochet")
+	print("PASS: gold room, health, scale, fire, favour, aura, swept cover on both sides, ricochet")
 	var tiles = []
 	for x in 2:
 		for z in 2:

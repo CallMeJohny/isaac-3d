@@ -14,6 +14,10 @@ func run():
 	var tracks = score.titles()
 	assert(tracks.size()==23 and score.special_rooms().size()==11)
 	var seen := {}
+	# Let the first rendered frame finish compiling before timing audio seeks.
+	if score.playback:
+		await process_frame
+		await process_frame
 	for title in tracks:
 		score.change_track(title)
 		var song = score.players[0].stream
@@ -36,7 +40,7 @@ func run():
 		else:
 			assert(score.players[0].bus=="Music")
 		score.enter_room(d,"",true)
-		assert(score.track==(score.BOSS if d<10 else score.FLOORS[9]))
+		assert(score.track==(score.BOSS if d<9 else (score.REFLECTION if d==9 else score.FLOORS[9])))
 	for mode in score.ROOMS.keys()+score.SHRINES.keys():
 		score.enter_room(3,mode,false)
 		assert(score.track==score.special_rooms()[mode])

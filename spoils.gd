@@ -114,6 +114,36 @@ func add_prize(g,c,pos,seed_id):
 	c.prizes.append({title=choices[seed_id%choices.size()],pos=pos})
 	return true
 
+static func boss_title(g,c,stage,passive_only=false):
+	var choices = pool(g)
+	if passive_only:
+		choices = choices.filter(func(k):return k not in g.Plan.ACTIVE)
+	if choices.is_empty():
+		# These rewards still grant resources on repeat pickups.
+		return "Leadheart" if g.cap<g.vitality.MAX_RED else "Gilded Key"
+	return choices[(c.variant+stage)%choices.size()]
+
+func boss_drop(g,c,stage):
+	if not c.has("prizes"):
+		c.prizes = []
+	# The marker survives taking the item or leaving an old active on its tray.
+	if c.prizes.any(func(p):return p.get("boss_stage",0)==stage):
+		return false
+	var origin = Vector3.LEFT*3.1 if stage==1 else Vector3.RIGHT*3.1
+	var pos = reward_point(g,origin,true)
+	c.prizes.append({title=boss_title(g,c,stage),pos=pos,boss_stage=stage})
+	show_prize(g,c,c.prizes.size()-1)
+	return true
+
+static func grant_boss_reward(g,c):
+	# The flight finale and single-boss Lab end before a tray could be used.
+	# Record the pickup without writing a mid-ending checkpoint.
+	if c.has("boss_reward"):
+		return
+	c.boss_reward = boss_title(g,c,1,true)
+	g.items.append(c.boss_reward)
+	g.collect(c.boss_reward)
+
 func show_prize(g,c,i):
 	var prize = c.prizes[i]
 	if prize.title=="":
@@ -198,11 +228,13 @@ static func cost_label(reward):
 		return "  /  1 HP"
 	return "  /  Free"
 
-func reward_point(g,origin):
+func reward_point(g,origin,keep_side=false):
 	# Prefer the centre. If a pit, raised block or altar occupies it, search outwards.
 	for i in 97:
 		var step = ceili(i/12.0)
 		var candidate = origin+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/12.0)*step*0.85
+		if keep_side and candidate.x*signf(origin.x)<2.6:
+			continue
 		if absf(candidate.x)>g.bounds.x-1 or absf(candidate.z)>g.bounds.z-1:
 			continue
 		if not g.wall_limit(candidate,0.65).is_equal_approx(candidate):
@@ -353,6 +385,8 @@ func sacrifice(g,c):
 
 func clear(g,c):
 	if c.mode=="Challenge Room":
+		if c.get("guardians",false):
+			boss_drop(g,c,2)
 		c.stage = 4
 		g.score.enter_room(g.depth,c.mode,false)
 		c.erase("defeated")
@@ -361,18 +395,20 @@ func clear(g,c):
 		return
 	if c.mode!="" or c.get("start",false):
 		return
-	var p = Vector3(3.1,0,0) if g.room==6 or c.has("sigil") else Vector3.ZERO
+	if g.room==6:
+		if boss_drop(g,c,1):
+			chest(g,reward_point(g,Vector3.RIGHT*3.1,true),"Golden")
+		return
+	var p = Vector3(3.1,0,0) if c.has("sigil") else Vector3.ZERO
 	p = reward_point(g,p)
 	var roll = c.variant%100
 	var home = g.dungeon[Vector2i.ZERO]
-	if g.room!=6 and not home.get("first_clear",false):
+	if not home.get("first_clear",false):
 		home.first_clear = true
 		if g.keys==0:
 			g.spawn_loot(p,"Key")
 			return
-	if g.room==6:
-		chest(g,p,"Golden")
-	elif roll<16:
+	if roll<16:
 		chest(g,p)
 	else:
 		var drop = g.vitality.drop(int(c.variant/100)%100) if roll<32 else ("Bomb" if roll<48 else ("Key" if roll<66 else "Coin"))
@@ -542,6 +578,8 @@ static func wave(g,c):
 	return result
 
 func next_wave(g,c):
+	if c.get("guardians",false) and c.stage==1:
+		boss_drop(g,c,1)
 	c.stage += 1
 	c.defeated = []
 	g.entry_delay = 1.12

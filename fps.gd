@@ -63,7 +63,7 @@ var recharge := 0
 var sun_time := 0.0
 var stalls := {}
 var features = preload("room_features.gd").new()
-const ROOM_LIGHTS := {"Challenge Room":"ff8357","Library":"99eaff","Locked Vault":"d2a3ff","Secret Room":"83ffdb","Angel Room":"fff3cb","Devil Room":"ff794e","Sacrifice":"e79890","Gold Room":"ffd68d","Shop":"ffe5bd"}
+const ROOM_LIGHTS := {"Challenge Room":"ff8357","Library":"99eaff","Secret Room":"83ffdb","Angel Room":"fff3cb","Devil Room":"ff794e","Sacrifice":"e79890","Gold Room":"ffd68d","Shop":"ffe5bd"}
 const TITLES = ["Ossuary","Hall of Thorns","Slaughterhouse","Sunken Chapel","Ash Temple","Gallows"]
 const Synergy = preload("synergy.gd")
 const GIFTS_FPS = {
@@ -624,7 +624,7 @@ func chamber(lobby=false):
 	if cell.mode!="":
 		if mode=="Challenge Room":
 			cell.done = cell.stage in [0,4]
-		elif not cell.get("challenge",0):
+		else:
 			cell.done = true
 		if mode=="Devil Room":
 			shrines.first_skipped = false
@@ -1618,6 +1618,8 @@ func _physics_process(dt):
 	if foes.is_empty() and not unlocked and features.plates.is_empty():
 		sun_time = 0.0
 		if lab and dungeon[here].has("lab_wave"):
+			if room==6:
+				spoils.grant_boss_reward(self,dungeon[here])
 			finish("Test clear   /   "+ledger.Catalog.title(lab_enemy))
 			return
 		var cleared = dungeon[here]
@@ -1712,7 +1714,6 @@ func affordable():
 		return true
 	match dungeon[here].mode:
 		"Sacrifice": return cap>2
-		"Locked Vault": return keys>0
 	return true
 
 func open_gates(restored := false):
@@ -1744,7 +1745,7 @@ func open_gates(restored := false):
 		relic = Ascension.gift(arena,cell.gift)
 		Relics.tray(relic,"ffe5a0")
 	elif cell.gift!="":
-		var price = "" if cell.get("swapped",false) else {"Sacrifice":"2 heart containers","Locked Vault":"1 key"}.get(cell.mode,"")
+		var price = "" if cell.get("swapped",false) else {"Sacrifice":"2 heart containers"}.get(cell.mode,"")
 		relic = Relics.offering(arena,cell.gift,GIFTS_FPS[cell.gift],price)
 		relic.position = cell.altar
 
@@ -1903,12 +1904,9 @@ func interact(feet):
 		if not affordable():
 			hint += "   •   Not enough"
 		elif requested and (not auto_run or not cell.get("swapped",false)):
-			if not cell.get("swapped",false):
-				match cell.mode:
-					"Sacrifice":
-						cap -= 2
-						hp = mini(cap,hp)
-					"Locked Vault": keys -= 1
+			if cell.mode=="Sacrifice" and not cell.get("swapped",false):
+				cap -= 2
+				hp = mini(cap,hp)
 			relic = take_offer(cell,"gift",relic)
 	for d in DIRS:
 		var way = world(d)
